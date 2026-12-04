@@ -7,52 +7,30 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
-  <div id="stage">
-    <img id="still" alt="Place your friends" width="720" height="1280" draggable="false" />
-
-    <div id="layer-place">
-      <button type="button" class="hit" id="btn-back" aria-label="Back"></button>
-
-      <button type="button" class="hit spot spot-maisie" data-spot="maisie" aria-label="Maisie's spot"></button>
-      <button type="button" class="hit spot spot-meadow" data-spot="meadow" aria-label="Standing spot"></button>
-      <button type="button" class="hit spot spot-extra" data-spot="extra" aria-label="Standing spot">
-        <span class="ring" aria-hidden="true"></span>
-      </button>
-
-      <img id="token-meadow" class="token" alt="" hidden draggable="false" />
-      <img id="token-extra" class="token" alt="" hidden draggable="false" />
-
-      <button type="button" class="hit card card-isabel placed" data-who="isabel" aria-label="Isabel, already on a spot"></button>
-      <button type="button" class="hit card card-maisie" data-who="maisie" aria-label="Maisie"></button>
-      <button type="button" class="hit card card-ivi" data-who="ivi" aria-label="Ivi"></button>
-      <button type="button" class="hit card card-jan" data-who="jan" aria-label="Jan"></button>
-
-      <button type="button" id="btn-ready" hidden>Ready</button>
+  <div id="app" data-phase="place">
+    <header id="top">
+      <p id="eyebrow">Cat Kingdom Tactics</p>
+      <h1 id="title">Place your friends</h1>
+      <p id="hint">Isabel is on a spot. Tap a glowing tile to place Maisie.</p>
+    </header>
+    <div id="board-wrap">
+      <div id="board">
+        <img id="meadow" alt="" width="1024" height="768" draggable="false" decoding="async" src="assets/board/meadow-4x3.png?v=2" />
+        <div id="tiles"></div>
+        <div id="pieces"></div>
+      </div>
     </div>
-
-    <div id="layer-ready" hidden>
-      <button type="button" class="hit hit-start" id="btn-start" aria-label="Start"></button>
+    <div id="dock">
+      <div id="roster" role="group" aria-label="Friends"></div>
+      <div id="actions"></div>
     </div>
-
-    <div id="layer-turn" hidden>
-      <button type="button" class="hit hit-move" id="btn-move" aria-label="Move"></button>
-      <button type="button" class="hit hit-attack" id="btn-attack" aria-label="Attack"></button>
-      <p id="toast" hidden>Moved!</p>
-    </div>
-
-    <div id="layer-battle" hidden>
-      <button type="button" class="hit hit-battle" id="btn-battle" aria-label="Continue"></button>
-    </div>
-
-    <div id="layer-victory" hidden>
-      <button type="button" class="hit hit-again" id="btn-again" aria-label="Play again"></button>
-    </div>
-
-    <p id="live" class="sr" aria-live="polite"></p>
+    <!-- Empty on purpose: home indicator and the bottom browser bar. -->
+    <div id="cushion" aria-hidden="true"></div>
   </div>
-  <script src="js/game.js?v=1"></script>
+  <p id="live" class="sr" aria-live="polite"></p>
+  <script src="js/game.js?v=2"></script>
 </body>
 </html>
