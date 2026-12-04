@@ -13,5 +13,6 @@ Built output only — no game source trees. Published for anonymous play at `/pl
 | `queen-team-up/` | Isabel Art Gallery (Soft PASS pack) | attached `queen-team-up-softpass-assets` | Lily-pad pond jumper · pick three, hop, join the mermaid, beat Gugu |
 | `spelling-vs-lennon/` | Isabel Art Gallery (Soft PASS pack) | attached `spelling-vs-lennon-softpass-assets` | 2D hallway spelling Demo · 9 PNG Soft PASS #3 |
 | `soft-next-ops/` | Isabel Art Gallery (Soft PASS pack) | Soft PASS gate → war-room board | Three.js Hammer Studio · eight desks · gate stage via Worker + `gate-status.json` |
+| `cat-kingdom-tactics/` | Isabel Art Gallery (approved layout pack) | Cat Kingdom Tactics stills | Place friends on the meadow · one crayon battle with Trash Monster |
 
 Legacy picnic showcase stickers remain under `showcase/picnic/`; Demo hub links `dragon-ville-picnic/`, `queen-team-up/`, `spelling-vs-lennon/`, and `soft-next-ops/` play slices only.
