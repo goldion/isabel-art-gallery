@@ -280,6 +280,18 @@ const DEMOS = [
     shelfCover: "10_game_assets/demo/soft-next-ops.png?v=3",
     iframeTitle: "Hammer Studio Soft Next",
   },
+  {
+    id: "cat-kingdom-tactics",
+    title: "Cat Kingdom Tactics",
+    kid: "Cat Kingdom Tactics",
+    cardLabel: "Cat Kingdom Tactics",
+    parent: "Place your friends · one battle with Trash Monster",
+    blurb: "",
+    kind: "play",
+    playPath: "play/cat-kingdom-tactics/?v=1",
+    shelfCover: "10_game_assets/demo/cat-kingdom-tactics.png?v=1",
+    iframeTitle: "Cat Kingdom Tactics",
+  },
 ];
 
 const DEMO_PICKER_ORDER = [
@@ -293,6 +305,7 @@ const DEMO_PICKER_ORDER = [
   "transform-dragon-city",
   "dragon-ville-picnic",
   "school-day",
+  "cat-kingdom-tactics",
 ];
 
 const NOVELS = [
