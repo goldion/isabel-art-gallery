@@ -292,6 +292,18 @@ const DEMOS = [
     shelfCover: "10_game_assets/demo/cat-kingdom-tactics.png?v=1",
     iframeTitle: "Cat Kingdom Tactics",
   },
+  {
+    id: "water-city-adventure",
+    title: "Water City Adventure",
+    kid: "Water City Adventure",
+    cardLabel: "Water City Adventure",
+    parent: "Sea city · find the lotus dragon · help it home",
+    blurb: "",
+    kind: "play",
+    playPath: "play/water-city-adventure/?v=1",
+    shelfCover: "10_game_assets/demo/water-city-adventure.png?v=1",
+    iframeTitle: "Water City Adventure",
+  },
 ];
 
 const DEMO_PICKER_ORDER = [
@@ -306,6 +318,7 @@ const DEMO_PICKER_ORDER = [
   "dragon-ville-picnic",
   "school-day",
   "cat-kingdom-tactics",
+  "water-city-adventure",
 ];
 
 const NOVELS = [
