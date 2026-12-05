@@ -35,6 +35,9 @@
   var turn = null;
   var guard = false;
   var timer = 0;
+  var fxHit = {};
+  var fxPop = {};
+  var fxLabel = null;
 
   function freshUnit(spec) {
     return {
@@ -232,49 +235,41 @@
       el.style.zIndex = String(4 + u.r);
       el.classList.toggle("down", heartsOn() && u.hearts <= 0);
       el.classList.toggle("active", phase === "fight" && active === u.id && u.hearts > 0);
-      var hearts = document.getElementById("hearts-" + u.id);
-      if (!hearts) {
-        hearts = document.createElement("div");
-        hearts.id = "hearts-" + u.id;
-        hearts.className = "hearts";
-        var pips = document.createElement("div");
-        pips.className = "pips";
-        hearts.appendChild(pips);
-        piecesEl.appendChild(hearts);
+      if (fxHit[u.id]) {
+        delete fxHit[u.id];
+        flashPiece(el);
       }
-      hearts.style.left = COL_X[u.c] + "%";
-      hearts.style.top = (3.2 + u.r * 7.2) + "%";
-      hearts.style.zIndex = "8";
-      hearts.hidden = !heartsOn();
-      if (heartsOn()) {
+      var hearts = document.getElementById("hearts-" + u.id);
+      if (!heartsOn()) {
+        if (hearts) hearts.remove();
+      } else {
+        if (!hearts) {
+          hearts = document.createElement("div");
+          hearts.id = "hearts-" + u.id;
+          hearts.className = "hearts";
+          var pips = document.createElement("div");
+          pips.className = "pips";
+          hearts.appendChild(pips);
+          piecesEl.appendChild(hearts);
+        }
+        hearts.hidden = false;
+        hearts.style.left = COL_X[u.c] + "%";
+        hearts.style.top = (3.2 + u.r * 7.2) + "%";
+        hearts.style.zIndex = "8";
         var label = u.name + ", " + u.hearts + " of " + u.max + " hearts";
         hearts.setAttribute("aria-label", label);
-        var pips = hearts.querySelector(".pips");
-        if (pips.childElementCount !== u.max) {
-          pips.replaceChildren();
-          for (var i = 0; i < u.max; i++) {
-            var pip = document.createElement("span");
-            pip.className = "heart" + (i < u.hearts ? " on" : " off");
-            pip.setAttribute("aria-hidden", "true");
-            pip.textContent = "♥";
-            pips.appendChild(pip);
+        applyPips(hearts.querySelector(".pips"), u);
+        var badge = hearts.querySelector(".badge");
+        if (u.id === "isabel" && guard) {
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = "Front";
+            hearts.insertBefore(badge, hearts.firstChild);
           }
-        } else {
-          for (var n = 0; n < pips.children.length; n++) {
-            pips.children[n].className = "heart" + (n < u.hearts ? " on" : " off");
-          }
+        } else if (badge) {
+          badge.remove();
         }
-      }
-      var badge = hearts.querySelector(".badge");
-      if (u.id === "isabel" && guard && heartsOn()) {
-        if (!badge) {
-          badge = document.createElement("span");
-          badge.className = "badge";
-          badge.textContent = "Front";
-          hearts.insertBefore(badge, hearts.firstChild);
-        }
-      } else if (badge) {
-        badge.remove();
       }
     });
     Array.prototype.slice.call(piecesEl.children).forEach(function (el) {
@@ -337,6 +332,119 @@
     return "";
   }
 
+  function readyHint() {
+    var off = [];
+    ORDER.forEach(function (id) {
+      var u = units[id];
+      if (u.r === 2) return;
+      off.push(u.name + " is on the " + (u.r === 0 ? "far row" : "middle row"));
+    });
+    if (!off.length) return "The near row is Isabel, Maisie, Ivi, and Jan. Tap Start.";
+    return off.join(". ") + ". Tap Start.";
+  }
+
+  function noteHit(id) {
+    fxHit[id] = true;
+  }
+
+  function noteHearts(id, from, to) {
+    if (from === to) return;
+    fxPop[id] = { from: from, to: to };
+  }
+
+  function noteLabel(text, unit) {
+    if (!unit || unit.c == null) return;
+    fxLabel = { text: text, c: unit.c };
+  }
+
+  function flashPiece(el) {
+    el.classList.remove("hit");
+    void el.offsetWidth;
+    el.classList.add("hit");
+    window.clearTimeout(el._hitTimer);
+    el._hitTimer = window.setTimeout(function () {
+      el.classList.remove("hit");
+    }, reduceMotion ? 280 : 520);
+  }
+
+  function applyPips(pips, u) {
+    var pop = fxPop[u.id];
+    if (pop) delete fxPop[u.id];
+    var lo = pop ? Math.min(pop.from, pop.to) : -1;
+    var hi = pop ? Math.max(pop.from, pop.to) : -1;
+    var dir = pop ? (pop.to > pop.from ? "pop-up" : "pop-down") : "";
+    if (pips.childElementCount !== u.max) {
+      pips.replaceChildren();
+      for (var i = 0; i < u.max; i++) {
+        var created = document.createElement("span");
+        created.setAttribute("aria-hidden", "true");
+        created.textContent = "♥";
+        pips.appendChild(created);
+      }
+    }
+    for (var n = 0; n < pips.children.length; n++) {
+      var pip = pips.children[n];
+      var queued = !!(dir && n >= lo && n < hi);
+      var keep = pip.classList.contains("pop-up") ? "pop-up" : (pip.classList.contains("pop-down") ? "pop-down" : "");
+      var use = queued ? dir : keep;
+      var on = n < u.hearts;
+      var next = "heart " + (on ? "on" : "off") + (use ? " " + use : "");
+      if (pip.className !== next) {
+        if (queued) {
+          pip.className = "heart " + (on ? "on" : "off");
+          void pip.offsetWidth;
+        }
+        pip.className = next;
+      }
+      if (queued) {
+        window.clearTimeout(pip._popTimer);
+        (function (node) {
+          node._popTimer = window.setTimeout(function () {
+            node.classList.remove("pop-up", "pop-down");
+          }, reduceMotion ? 240 : 680);
+        })(pip);
+      }
+    }
+  }
+
+  function syncLabel() {
+    if (!fxLabel) return;
+    var spec = fxLabel;
+    fxLabel = null;
+    var host = document.getElementById("fx");
+    if (!host) return;
+    window.clearTimeout(host._labelTimer);
+    host.replaceChildren();
+    var el = document.createElement("p");
+    el.className = "fx-label";
+    el.textContent = spec.text;
+    el.style.left = COL_X[spec.c] + "%";
+    el.style.top = "16.4%";
+    host.appendChild(el);
+    void el.offsetWidth;
+    el.classList.add("show");
+    host._labelTimer = window.setTimeout(function () {
+      if (el.parentNode) el.remove();
+    }, reduceMotion ? 900 : 1250);
+  }
+
+  function clearFightFx() {
+    fxHit = {};
+    fxPop = {};
+    fxLabel = null;
+    Array.prototype.forEach.call(piecesEl.querySelectorAll(".hearts"), function (el) {
+      el.remove();
+    });
+    Array.prototype.forEach.call(piecesEl.querySelectorAll(".piece"), function (el) {
+      el.classList.remove("hit");
+      window.clearTimeout(el._hitTimer);
+    });
+    var host = document.getElementById("fx");
+    if (!host) return;
+    window.clearTimeout(host._labelTimer);
+    host.replaceChildren();
+  }
+
   function renderChrome() {
     app.dataset.phase = phase;
     if (phase === "place") {
@@ -346,7 +454,7 @@
         : "Everyone is on a spot. Tap Ready.";
       setCopy("Place your friends", hint);
     } else if (phase === "ready") {
-      setCopy("Ready!", "The near row is Isabel, Maisie, Ivi, and Jan. Tap Start.");
+      setCopy("Ready!", readyHint());
     } else if (phase === "fight") {
       if (active === "monster") {
         setCopy("Trash Monster's turn", "The Trash Monster can hit a friend.");
@@ -477,6 +585,7 @@
     renderActions();
     syncTiles();
     syncPieces();
+    syncLabel();
   }
 
   function resetPlace() {
@@ -488,6 +597,7 @@
     mode = "act";
     turn = null;
     guard = false;
+    clearFightFx();
     say("Isabel is already on a spot. Tap a glowing tile to place Maisie.");
     render();
   }
@@ -537,9 +647,7 @@
       var target = unitAt(c, r);
       var ok = target && mendTargets(units.maisie).some(function (f) { return f.id === target.id; });
       if (!ok) return;
-      target.hearts = Math.min(target.max, target.hearts + 1);
-      say("Maisie restores a heart for " + target.name + ".");
-      finishFriend("Maisie restores a heart for " + target.name + ".");
+      restoreHeart(target);
     }
   }
 
@@ -554,7 +662,22 @@
   }
 
   function hurt(target, amount) {
+    var before = target.hearts;
     target.hearts = Math.max(0, target.hearts - amount);
+    if (target.hearts !== before) {
+      noteHit(target.id);
+      noteHearts(target.id, before, target.hearts);
+    }
+  }
+
+  function restoreHeart(target) {
+    var before = target.hearts;
+    target.hearts = Math.min(target.max, target.hearts + 1);
+    noteHearts(target.id, before, target.hearts);
+    noteLabel("Maisie's Mend", target);
+    var line = "Maisie restores a heart for " + target.name + ".";
+    say(line);
+    finishFriend(line);
   }
 
   function beginFriend(index) {
@@ -737,10 +860,7 @@
       var targets = mendTargets(u);
       if (!targets.length) return;
       if (targets.length === 1) {
-        targets[0].hearts += 1;
-        var line = "Maisie restores a heart for " + targets[0].name + ".";
-        say(line);
-        finishFriend(line);
+        restoreHeart(targets[0]);
         return;
       }
       mode = mode === "mend" ? "act" : "mend";
@@ -750,6 +870,7 @@
     if (u.skill === "big") {
       if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
       hurt(units.monster, 2);
+      noteLabel("Ivi's Big hit", units.monster);
       var big = "Ivi's big hit lands.";
       say(big);
       finishFriend(big);
@@ -761,6 +882,7 @@
       u.c = land.c;
       u.r = land.r;
       hurt(units.monster, 1);
+      noteLabel("Jan's Pounce", units.monster);
       var leap = "Jan pounces in and hits.";
       say(leap);
       finishFriend(leap);
