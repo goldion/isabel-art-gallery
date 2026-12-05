@@ -553,6 +553,17 @@
     var heading = document.createElement("p");
     heading.className = "win-title";
     heading.textContent = "We did it";
+    var slot = document.createElement("div");
+    slot.className = "win-art-slot";
+    var art = document.createElement("img");
+    art.className = "win-art";
+    art.alt = "";
+    art.width = 1024;
+    art.height = 512;
+    art.draggable = false;
+    art.decoding = "async";
+    art.src = "assets/win/we-did-it.png?v=1";
+    slot.appendChild(art);
     var lead = document.createElement("p");
     lead.className = "win-lead";
     lead.textContent = "The Trash Monster is beaten";
@@ -561,6 +572,7 @@
     sub.textContent = "The Trash Monster is out.";
     card.appendChild(kicker);
     card.appendChild(heading);
+    card.appendChild(slot);
     card.appendChild(lead);
     card.appendChild(sub);
     veil.appendChild(card);
