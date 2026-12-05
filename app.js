@@ -288,7 +288,7 @@ const DEMOS = [
     parent: "Place your friends · one battle with Trash Monster",
     blurb: "",
     kind: "play",
-    playPath: "play/cat-kingdom-tactics/?v=4",
+    playPath: "play/cat-kingdom-tactics/?v=5",
     shelfCover: "10_game_assets/demo/cat-kingdom-tactics.png?v=1",
     iframeTitle: "Cat Kingdom Tactics",
   },
