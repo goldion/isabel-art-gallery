@@ -38,6 +38,10 @@
   var fxHit = {};
   var fxPop = {};
   var fxLabel = null;
+  var fxSparkle = null;
+  var fxBounce = null;
+  var fxFlop = null;
+  var fxBurst = null;
 
   function freshUnit(spec) {
     return {
@@ -209,11 +213,15 @@
   }
 
   function heartsOn() {
-    return phase === "fight" || phase === "win" || phase === "lose";
+    return phase === "fight" || phase === "ko" || phase === "win" || phase === "lose";
   }
 
   function syncPieces() {
     var seen = {};
+    var bounceId = fxBounce;
+    var flopId = fxFlop;
+    fxBounce = null;
+    fxFlop = null;
     eachUnit(function (u) {
       if (!showPiece(u)) return;
       seen[u.id] = true;
@@ -233,12 +241,14 @@
       el.style.left = COL_X[u.c] + "%";
       el.style.top = ROW[u.r].foot + "%";
       el.style.zIndex = String(4 + u.r);
-      el.classList.toggle("down", heartsOn() && u.hearts <= 0);
       el.classList.toggle("active", phase === "fight" && active === u.id && u.hearts > 0);
       if (fxHit[u.id]) {
         delete fxHit[u.id];
         flashPiece(el);
       }
+      if (bounceId === u.id) bouncePiece(el);
+      if (flopId === u.id) flopPiece(el);
+      el.classList.toggle("down", heartsOn() && u.hearts <= 0 && !el.classList.contains("flop"));
       var hearts = document.getElementById("hearts-" + u.id);
       if (!heartsOn()) {
         if (hearts) hearts.remove();
@@ -357,6 +367,25 @@
     fxLabel = { text: text, c: unit.c };
   }
 
+  function noteSparkle(unit) {
+    if (!unit || unit.c == null) return;
+    fxSparkle = { id: unit.id, c: unit.c, r: unit.r };
+  }
+
+  function noteBounce(id) {
+    fxBounce = id;
+  }
+
+  function noteFlop(unit) {
+    if (!unit) return;
+    fxFlop = unit.id;
+  }
+
+  function noteBurst(unit) {
+    if (!unit || unit.c == null) return;
+    fxBurst = { id: unit.id, c: unit.c, r: unit.r };
+  }
+
   function flashPiece(el) {
     el.classList.remove("hit");
     void el.offsetWidth;
@@ -365,6 +394,22 @@
     el._hitTimer = window.setTimeout(function () {
       el.classList.remove("hit");
     }, reduceMotion ? 280 : 520);
+  }
+
+  function bouncePiece(el) {
+    el.classList.remove("skill");
+    void el.offsetWidth;
+    el.classList.add("skill");
+    window.clearTimeout(el._skillTimer);
+    el._skillTimer = window.setTimeout(function () {
+      el.classList.remove("skill");
+    }, reduceMotion ? 200 : 560);
+  }
+
+  function flopPiece(el) {
+    el.classList.remove("flop");
+    void el.offsetWidth;
+    el.classList.add("flop");
   }
 
   function applyPips(pips, u) {
@@ -407,14 +452,33 @@
     }
   }
 
+  function fxHost() {
+    return document.getElementById("fx");
+  }
+
+  function clearSkillLabel() {
+    var host = fxHost();
+    if (!host) return;
+    window.clearTimeout(host._labelTimer);
+    Array.prototype.forEach.call(host.querySelectorAll(".fx-label"), function (el) {
+      el.remove();
+    });
+  }
+
+  function pendingFightFx() {
+    return !!(
+      fxLabel || fxSparkle || fxBounce || fxFlop || fxBurst ||
+      Object.keys(fxHit).length || Object.keys(fxPop).length
+    );
+  }
+
   function syncLabel() {
     if (!fxLabel) return;
     var spec = fxLabel;
     fxLabel = null;
-    var host = document.getElementById("fx");
+    var host = fxHost();
     if (!host) return;
-    window.clearTimeout(host._labelTimer);
-    host.replaceChildren();
+    clearSkillLabel();
     var el = document.createElement("p");
     el.className = "fx-label";
     el.textContent = spec.text;
@@ -428,18 +492,100 @@
     }, reduceMotion ? 900 : 1250);
   }
 
+  function bodyTop(unit) {
+    var lift = unit.id === "monster" ? 11 : 22;
+    return ROW[unit.r].foot - lift;
+  }
+
+  function addBits(className, spec, offsets) {
+    var host = fxHost();
+    if (!host || !spec) return;
+    var node = document.createElement("div");
+    node.className = className;
+    node.style.left = COL_X[spec.c] + "%";
+    node.style.top = bodyTop(spec) + "%";
+    offsets.forEach(function (pair) {
+      var bit = document.createElement("i");
+      bit.style.setProperty("--dx", pair[0] + "px");
+      bit.style.setProperty("--dy", pair[1] + "px");
+      node.appendChild(bit);
+    });
+    host.appendChild(node);
+    window.setTimeout(function () {
+      if (node.parentNode) node.remove();
+    }, reduceMotion ? 320 : 780);
+  }
+
+  function syncSparkle() {
+    if (!fxSparkle) return;
+    var spec = fxSparkle;
+    fxSparkle = null;
+    addBits("fx-sparkle", spec, [
+      [0, -20], [-18, -12], [18, -14], [-24, 2], [22, 0], [-8, 10], [8, -4],
+    ]);
+  }
+
+  function syncBurst() {
+    if (!fxBurst) return;
+    var spec = fxBurst;
+    fxBurst = null;
+    addBits("fx-burst", spec, [
+      [0, -36], [28, -18], [36, 8], [16, 32], [-18, 30], [-36, 6], [-26, -20], [8, 16],
+    ]);
+  }
+
+  function syncWinCard() {
+    var board = document.getElementById("board");
+    var existing = document.getElementById("win-veil");
+    if (phase !== "win") {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing || !board) return;
+    var veil = document.createElement("div");
+    veil.id = "win-veil";
+    veil.setAttribute("aria-hidden", "true");
+    var card = document.createElement("div");
+    card.className = "win-card";
+    var kicker = document.createElement("p");
+    kicker.className = "win-kicker";
+    kicker.textContent = "Cat Kingdom Tactics";
+    var heading = document.createElement("p");
+    heading.className = "win-title";
+    heading.textContent = "We did it";
+    var lead = document.createElement("p");
+    lead.className = "win-lead";
+    lead.textContent = "The Trash Monster is beaten";
+    var sub = document.createElement("p");
+    sub.className = "win-sub";
+    sub.textContent = "The Trash Monster is out.";
+    card.appendChild(kicker);
+    card.appendChild(heading);
+    card.appendChild(lead);
+    card.appendChild(sub);
+    veil.appendChild(card);
+    board.appendChild(veil);
+  }
+
   function clearFightFx() {
     fxHit = {};
     fxPop = {};
     fxLabel = null;
+    fxSparkle = null;
+    fxBounce = null;
+    fxFlop = null;
+    fxBurst = null;
     Array.prototype.forEach.call(piecesEl.querySelectorAll(".hearts"), function (el) {
       el.remove();
     });
     Array.prototype.forEach.call(piecesEl.querySelectorAll(".piece"), function (el) {
-      el.classList.remove("hit");
+      el.classList.remove("hit", "flop", "skill");
       window.clearTimeout(el._hitTimer);
+      window.clearTimeout(el._skillTimer);
     });
-    var host = document.getElementById("fx");
+    var veil = document.getElementById("win-veil");
+    if (veil) veil.remove();
+    var host = fxHost();
     if (!host) return;
     window.clearTimeout(host._labelTimer);
     host.replaceChildren();
@@ -468,7 +614,7 @@
         setCopy(name + "'s turn", hint);
       }
     } else if (phase === "win") {
-      setCopy("We did it", "The Trash Monster is out.");
+      setCopy("We did it", "The Trash Monster is beaten");
     } else if (phase === "lose") {
       setCopy("Try again", "The Trash Monster got the friends.");
     }
@@ -540,6 +686,17 @@
       actionsEl.appendChild(makeButton("btn-start", "Start", { wide: true }));
       return;
     }
+    if (phase === "ko") {
+      var actor = active && units[active] ? units[active] : null;
+      actionsEl.appendChild(makeButton("btn-move", "Move", { disabled: true }));
+      actionsEl.appendChild(makeButton("btn-attack", "Attack", { disabled: true }));
+      actionsEl.appendChild(makeButton("btn-wait", "Wait", { disabled: true }));
+      actionsEl.appendChild(makeButton("btn-skill", actor ? actor.skillName : "Wait", {
+        wide: true,
+        disabled: true,
+      }));
+      return;
+    }
     if (phase === "win" || phase === "lose") {
       actionsEl.appendChild(makeButton("btn-again", "Play again", { wide: true }));
       return;
@@ -583,9 +740,13 @@
     renderChrome();
     renderRoster();
     renderActions();
+    if (pendingFightFx()) clearSkillLabel();
     syncTiles();
     syncPieces();
+    syncBurst();
+    syncSparkle();
     syncLabel();
+    syncWinCard();
   }
 
   function resetPlace() {
@@ -654,7 +815,7 @@
   function finishFriend(line) {
     mode = "act";
     if (units.monster.hearts <= 0) {
-      win(line);
+      koMonster(line);
       return;
     }
     var idx = ORDER.indexOf(active);
@@ -675,6 +836,8 @@
     target.hearts = Math.min(target.max, target.hearts + 1);
     noteHearts(target.id, before, target.hearts);
     noteLabel("Maisie's Mend", target);
+    noteSparkle(target);
+    noteBounce("maisie");
     var line = "Maisie restores a heart for " + target.name + ".";
     say(line);
     finishFriend(line);
@@ -787,13 +950,26 @@
     }, 720);
   }
 
+  function koMonster(line) {
+    cancelLater();
+    phase = "ko";
+    mode = "act";
+    noteFlop(units.monster);
+    noteBurst(units.monster);
+    render();
+    later(function () {
+      if (phase !== "ko") return;
+      win(line);
+    }, 1040);
+  }
+
   function win(line) {
     cancelLater();
     phase = "win";
     active = null;
     mode = "act";
     guard = false;
-    say(line ? line + " We did it!" : "We did it!");
+    say(line ? line + " The Trash Monster is beaten." : "We did it. The Trash Monster is beaten.");
     render();
   }
 
@@ -871,6 +1047,7 @@
       if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
       hurt(units.monster, 2);
       noteLabel("Ivi's Big hit", units.monster);
+      noteBounce("ivi");
       var big = "Ivi's big hit lands.";
       say(big);
       finishFriend(big);
@@ -883,6 +1060,7 @@
       u.r = land.r;
       hurt(units.monster, 1);
       noteLabel("Jan's Pounce", units.monster);
+      noteBounce("jan");
       var leap = "Jan pounces in and hits.";
       say(leap);
       finishFriend(leap);
