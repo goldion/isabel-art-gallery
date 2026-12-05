@@ -1,229 +1,808 @@
 (function () {
-  var STILLS = {
-    place: "assets/01-place-friends.png",
-    ready: "assets/02-ready.png",
-    turn: "assets/03-turn.png",
-    battle: "assets/04-battle.png",
-    victory: "assets/05-victory.png",
+  var COL_X = [20.5, 40.0, 59.7, 79.3];
+  var ROW = [
+    { top: 31.0, height: 19.2, foot: 47.4 },
+    { top: 52.0, height: 19.0, foot: 70.4 },
+    { top: 72.8, height: 20.8, foot: 91.9 },
+  ];
+  var TILE_W = 17.6;
+  var ROW_NAME = ["Far row", "Middle row", "Near row"];
+  var ORDER = ["isabel", "maisie", "ivi", "jan"];
+  var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var SRC = {
+    isabel: "assets/cutouts/isabel.png?v=2",
+    maisie: "assets/cutouts/maisie.png?v=2",
+    ivi: "assets/cutouts/ivi.png?v=2",
+    jan: "assets/cutouts/jan.png?v=2",
+    monster: "assets/cutouts/trash-monster.png?v=2",
   };
 
-  var ALT = {
-    place: "Place your friends",
-    ready: "Ready!",
-    turn: "Ivi's turn",
-    battle: "The friends play with Trash Monster",
-    victory: "We did it!",
-  };
+  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var app = document.getElementById("app");
+  var titleEl = document.getElementById("title");
+  var hintEl = document.getElementById("hint");
+  var liveEl = document.getElementById("live");
+  var rosterEl = document.getElementById("roster");
+  var actionsEl = document.getElementById("actions");
+  var tilesEl = document.getElementById("tiles");
+  var piecesEl = document.getElementById("pieces");
 
-  var NAMES = {
-    isabel: "Isabel",
-    maisie: "Maisie",
-    ivi: "Ivi",
-    jan: "Jan",
-  };
-
-  var stage = document.getElementById("stage");
-  var still = document.getElementById("still");
-  var live = document.getElementById("live");
-  var toast = document.getElementById("toast");
-  var readyBtn = document.getElementById("btn-ready");
-  var layers = {
-    place: document.getElementById("layer-place"),
-    ready: document.getElementById("layer-ready"),
-    turn: document.getElementById("layer-turn"),
-    battle: document.getElementById("layer-battle"),
-    victory: document.getElementById("layer-victory"),
-  };
-
-  var screen = "place";
-  var placed = { isabel: true, maisie: false, ivi: false, jan: false };
-  var occupancy = { maisie: null, meadow: null, extra: null };
+  var units = null;
+  var phase = "place";
   var selected = "maisie";
-  var battleTimer = 0;
+  var active = null;
+  var mode = "act";
+  var turn = null;
+  var guard = false;
+  var timer = 0;
 
-  Object.keys(STILLS).forEach(function (key) {
-    var img = new Image();
-    img.src = STILLS[key];
-  });
+  function freshUnit(spec) {
+    return {
+      id: spec.id,
+      name: spec.name,
+      c: spec.c,
+      r: spec.r,
+      hearts: spec.max,
+      max: spec.max,
+      move: spec.move,
+      skill: spec.skill,
+      skillName: spec.skillName,
+      friend: spec.friend,
+      placed: spec.placed,
+    };
+  }
+
+  function fresh() {
+    return {
+      isabel: freshUnit({
+        id: "isabel", name: "Isabel", c: 0, r: 2, max: 3, move: 1,
+        skill: "front", skillName: "In front", friend: true, placed: true,
+      }),
+      maisie: freshUnit({
+        id: "maisie", name: "Maisie", c: null, r: null, max: 2, move: 1,
+        skill: "mend", skillName: "Mend", friend: true, placed: false,
+      }),
+      ivi: freshUnit({
+        id: "ivi", name: "Ivi", c: null, r: null, max: 2, move: 1,
+        skill: "big", skillName: "Big hit", friend: true, placed: false,
+      }),
+      jan: freshUnit({
+        id: "jan", name: "Jan", c: null, r: null, max: 2, move: 2,
+        skill: "pounce", skillName: "Pounce", friend: true, placed: false,
+      }),
+      monster: freshUnit({
+        id: "monster", name: "Trash Monster", c: 2, r: 0, max: 5, move: 1,
+        skill: "", skillName: "", friend: false, placed: true,
+      }),
+    };
+  }
 
   function say(text) {
-    live.textContent = "";
+    liveEl.textContent = "";
     window.setTimeout(function () {
-      live.textContent = text;
+      liveEl.textContent = text;
     }, 30);
   }
 
+  function setCopy(title, hint, announce) {
+    titleEl.textContent = title;
+    hintEl.textContent = hint;
+    if (announce) say(announce);
+  }
+
+  function later(fn, ms) {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(fn, reduceMotion ? Math.min(ms, 220) : ms);
+  }
+
+  function cancelLater() {
+    window.clearTimeout(timer);
+    timer = 0;
+  }
+
+  function key(c, r) { return c + "," + r; }
+
+  function eachUnit(fn) {
+    Object.keys(units).forEach(function (id) { fn(units[id]); });
+  }
+
+  function livingFriends() {
+    return ORDER.map(function (id) { return units[id]; }).filter(function (u) {
+      return u.hearts > 0 && u.c != null;
+    });
+  }
+
+  function unitAt(c, r) {
+    var found = null;
+    eachUnit(function (u) {
+      if (u.c === c && u.r === r) found = u;
+    });
+    return found;
+  }
+
+  function isEmpty(c, r) {
+    return !unitAt(c, r);
+  }
+
+  function adjacent(a, b) {
+    if (!a || !b || a.c == null || b.c == null) return false;
+    return Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1;
+  }
+
   function nextUnplaced() {
-    var order = ["maisie", "ivi", "jan"];
-    for (var i = 0; i < order.length; i++) {
-      if (!placed[order[i]]) return order[i];
+    for (var i = 0; i < ORDER.length; i++) {
+      var id = ORDER[i];
+      if (id !== "isabel" && !units[id].placed) return id;
     }
     return null;
   }
 
   function allPlaced() {
-    return placed.maisie && placed.ivi && placed.jan;
+    return units.maisie.placed && units.ivi.placed && units.jan.placed;
   }
 
-  function place(id, spot) {
-    if (placed[id]) return;
-    if (id === "maisie" && spot !== "maisie") return;
-    if (id !== "maisie" && (spot === "maisie" || !spot)) return;
-    if (occupancy[spot]) return;
-    placed[id] = true;
-    occupancy[spot] = id;
-    selected = nextUnplaced();
-    say(NAMES[id] + " is on a spot.");
-    if (allPlaced()) say("Everyone is ready.");
+  function reachable(unit) {
+    var start = turn && turn.id === unit.id ? turn.origin : { c: unit.c, r: unit.r };
+    var blocked = {};
+    eachUnit(function (u) {
+      if (u.c == null || u.id === unit.id) return;
+      blocked[key(u.c, u.r)] = true;
+    });
+    var dist = {};
+    var q = [{ c: start.c, r: start.r, d: 0 }];
+    dist[key(start.c, start.r)] = 0;
+    var head = 0;
+    while (head < q.length) {
+      var n = q[head++];
+      if (n.d >= unit.move) continue;
+      for (var i = 0; i < DIRS.length; i++) {
+        var c = n.c + DIRS[i][0];
+        var r = n.r + DIRS[i][1];
+        if (c < 0 || c > 3 || r < 0 || r > 2) continue;
+        var k = key(c, r);
+        if (Object.prototype.hasOwnProperty.call(dist, k) || blocked[k]) continue;
+        dist[k] = n.d + 1;
+        q.push({ c: c, r: r, d: n.d + 1 });
+      }
+    }
+    delete dist[key(unit.c, unit.r)];
+    return dist;
+  }
+
+  function mendTargets(maisie) {
+    var list = [];
+    ORDER.forEach(function (id) {
+      var f = units[id];
+      if (f.hearts <= 0 || f.hearts >= f.max || f.c == null) return;
+      if (f.id === maisie.id || adjacent(maisie, f)) list.push(f);
+    });
+    return list;
+  }
+
+  function canFront(isabel) {
+    if (isabel.hearts <= 0) return false;
+    if (adjacent(isabel, units.monster) && units.monster.hearts > 0) return true;
+    return ORDER.some(function (id) {
+      return id !== "isabel" && units[id].hearts > 0 && adjacent(isabel, units[id]);
+    });
+  }
+
+  function pounceLanding(jan) {
+    var monster = units.monster;
+    if (monster.hearts <= 0 || jan.c == null) return null;
+    var dc = monster.c - jan.c;
+    var dr = monster.r - jan.r;
+    var straight = (dc === 0 && Math.abs(dr) === 2) || (dr === 0 && Math.abs(dc) === 2);
+    if (!straight) return null;
+    var c = jan.c + Math.sign(dc);
+    var r = jan.r + Math.sign(dr);
+    if (unitAt(c, r)) return null;
+    return { c: c, r: r };
+  }
+
+  function showPiece(u) {
+    if (u.id === "monster" || u.id === "isabel") return true;
+    return !!u.placed && u.c != null;
+  }
+
+  function heartsOn() {
+    return phase === "fight" || phase === "win" || phase === "lose";
+  }
+
+  function syncPieces() {
+    var seen = {};
+    eachUnit(function (u) {
+      if (!showPiece(u)) return;
+      seen[u.id] = true;
+      var el = document.getElementById("piece-" + u.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "piece-" + u.id;
+        el.className = "piece" + (u.id === "monster" ? " monster" : "");
+        var img = document.createElement("img");
+        img.alt = "";
+        img.draggable = false;
+        img.decoding = "async";
+        img.src = SRC[u.id];
+        el.appendChild(img);
+        piecesEl.appendChild(el);
+      }
+      el.style.left = COL_X[u.c] + "%";
+      el.style.top = ROW[u.r].foot + "%";
+      el.style.zIndex = String(4 + u.r);
+      el.classList.toggle("down", heartsOn() && u.hearts <= 0);
+      el.classList.toggle("active", phase === "fight" && active === u.id && u.hearts > 0);
+      var hearts = document.getElementById("hearts-" + u.id);
+      if (!hearts) {
+        hearts = document.createElement("div");
+        hearts.id = "hearts-" + u.id;
+        hearts.className = "hearts";
+        var pips = document.createElement("div");
+        pips.className = "pips";
+        hearts.appendChild(pips);
+        piecesEl.appendChild(hearts);
+      }
+      hearts.style.left = COL_X[u.c] + "%";
+      hearts.style.top = (3.2 + u.r * 7.2) + "%";
+      hearts.style.zIndex = "8";
+      hearts.hidden = !heartsOn();
+      if (heartsOn()) {
+        var label = u.name + ", " + u.hearts + " of " + u.max + " hearts";
+        hearts.setAttribute("aria-label", label);
+        var pips = hearts.querySelector(".pips");
+        if (pips.childElementCount !== u.max) {
+          pips.replaceChildren();
+          for (var i = 0; i < u.max; i++) {
+            var pip = document.createElement("span");
+            pip.className = "heart" + (i < u.hearts ? " on" : " off");
+            pip.setAttribute("aria-hidden", "true");
+            pip.textContent = "♥";
+            pips.appendChild(pip);
+          }
+        } else {
+          for (var n = 0; n < pips.children.length; n++) {
+            pips.children[n].className = "heart" + (n < u.hearts ? " on" : " off");
+          }
+        }
+      }
+      var badge = hearts.querySelector(".badge");
+      if (u.id === "isabel" && guard && heartsOn()) {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = "Front";
+          hearts.insertBefore(badge, hearts.firstChild);
+        }
+      } else if (badge) {
+        badge.remove();
+      }
+    });
+    Array.prototype.slice.call(piecesEl.children).forEach(function (el) {
+      var id = el.id.indexOf("hearts-") === 0 ? el.id.slice(7) : el.id.replace(/^piece-/, "");
+      if (!seen[id]) el.remove();
+    });
+  }
+
+  function syncTiles() {
+    var spots = {};
+    var picks = {};
+    if (phase === "fight" && active && units[active] && units[active].friend && mode === "move") {
+      spots = reachable(units[active]);
+    }
+    if (phase === "fight" && mode === "mend") {
+      mendTargets(units.maisie).forEach(function (f) { picks[key(f.c, f.r)] = true; });
+    }
+    tilesEl.replaceChildren();
+    for (var r = 0; r < 3; r++) {
+      for (var c = 0; c < 4; c++) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile";
+        btn.style.left = (COL_X[c] - TILE_W / 2) + "%";
+        btn.style.top = ROW[r].top + "%";
+        btn.style.width = TILE_W + "%";
+        btn.style.height = ROW[r].height + "%";
+        btn.dataset.c = String(c);
+        btn.dataset.r = String(r);
+        var k = key(c, r);
+        var empty = isEmpty(c, r);
+        var suggest = phase === "place" && empty && r === 2 && c > 0;
+        var open = phase === "place" && empty && !!selected;
+        var move = !!spots[k];
+        var pick = !!picks[k];
+        var here = phase === "fight" && active && units[active] && units[active].c === c && units[active].r === r;
+        btn.classList.toggle("suggest", suggest);
+        btn.classList.toggle("open", open && !suggest);
+        btn.classList.toggle("move", move);
+        btn.classList.toggle("pick", pick);
+        btn.classList.toggle("here", here && !move && !pick);
+        btn.disabled = !(open || move || pick);
+        var who = unitAt(c, r);
+        var label = ROW_NAME[r] + ", tile " + (c + 1);
+        if (who) label += ", " + who.name;
+        if (suggest) label += ", suggested spot";
+        if (move) label += ", move here";
+        if (pick) label += ", mend";
+        btn.setAttribute("aria-label", label);
+        tilesEl.appendChild(btn);
+      }
+    }
+  }
+
+  function roleHint(id) {
+    if (id === "isabel") return "Isabel has extra hearts. In front takes the next hit.";
+    if (id === "maisie") return "Mend restores one heart.";
+    if (id === "ivi") return "Big hit is stronger up close.";
+    if (id === "jan") return "Jan can move two steps.";
+    return "";
+  }
+
+  function renderChrome() {
+    app.dataset.phase = phase;
+    if (phase === "place") {
+      var who = selected ? units[selected].name : "";
+      var hint = who
+        ? "Isabel is on a spot. Tap a glowing tile to place " + who + "."
+        : "Everyone is on a spot. Tap Ready.";
+      setCopy("Place your friends", hint);
+    } else if (phase === "ready") {
+      setCopy("Ready!", "The near row is Isabel, Maisie, Ivi, and Jan. Tap Start.");
+    } else if (phase === "fight") {
+      if (active === "monster") {
+        setCopy("Trash Monster's turn", "The Trash Monster can hit a friend.");
+      } else if (active && units[active]) {
+        var name = units[active].name;
+        var hint = mode === "move"
+          ? "Tap a glowing tile."
+          : mode === "mend"
+            ? "Tap a friend to mend."
+            : roleHint(active);
+        setCopy(name + "'s turn", hint);
+      }
+    } else if (phase === "win") {
+      setCopy("We did it", "The Trash Monster is out.");
+    } else if (phase === "lose") {
+      setCopy("Try again", "The Trash Monster got the friends.");
+    }
+  }
+
+  function renderRoster() {
+    rosterEl.replaceChildren();
+    var show = phase === "place" || phase === "ready";
+    rosterEl.hidden = !show;
+    if (!show) return;
+    ORDER.forEach(function (id) {
+      var u = units[id];
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.dataset.who = id;
+      var name = document.createElement("span");
+      name.textContent = u.name;
+      btn.appendChild(name);
+      if (u.placed) {
+        btn.classList.add("placed");
+        var mark = document.createElement("span");
+        mark.className = "mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "✓";
+        btn.appendChild(mark);
+      }
+      if (phase === "place" && id === selected) btn.classList.add("selected");
+      if (id === "isabel") {
+        btn.disabled = true;
+        btn.setAttribute("aria-label", "Isabel, already on a spot");
+      } else if (phase !== "place") {
+        btn.disabled = true;
+        btn.setAttribute("aria-label", u.name + (u.placed ? ", on a spot" : ""));
+      } else if (u.placed) {
+        btn.setAttribute("aria-label", u.name + ", on a spot. Tap to pick up.");
+      } else if (id === selected) {
+        btn.setAttribute("aria-pressed", "true");
+        btn.setAttribute("aria-label", u.name + ", chosen. Tap a glowing tile.");
+      } else {
+        btn.setAttribute("aria-label", u.name);
+      }
+      rosterEl.appendChild(btn);
+    });
+  }
+
+  function makeButton(id, label, opts) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = id;
+    btn.className = "act" + (opts.wide ? " wide" : "");
+    btn.textContent = label;
+    btn.disabled = !!opts.disabled;
+    if (opts.pressed) btn.setAttribute("aria-pressed", "true");
+    if (opts.help) btn.title = opts.help;
+    return btn;
+  }
+
+  function renderActions() {
+    actionsEl.replaceChildren();
+    if (phase === "place") {
+      actionsEl.appendChild(makeButton("btn-ready", "Ready", {
+        wide: true,
+        disabled: !allPlaced(),
+      }));
+      return;
+    }
+    if (phase === "ready") {
+      actionsEl.appendChild(makeButton("btn-start", "Start", { wide: true }));
+      return;
+    }
+    if (phase === "win" || phase === "lose") {
+      actionsEl.appendChild(makeButton("btn-again", "Play again", { wide: true }));
+      return;
+    }
+    var enemy = active === "monster";
+    var u = !enemy && active ? units[active] : null;
+    var canAttack = !!(u && units.monster.hearts > 0 && adjacent(u, units.monster));
+    var skillOk = false;
+    var skillHelp = "";
+    if (u && u.skill === "front") {
+      skillOk = canFront(u);
+      skillHelp = skillOk ? "" : "Move next to a friend or the Trash Monster.";
+    } else if (u && u.skill === "mend") {
+      skillOk = mendTargets(u).length > 0;
+      skillHelp = skillOk ? "" : "No heart to restore.";
+    } else if (u && u.skill === "big") {
+      skillOk = canAttack;
+      skillHelp = skillOk ? "Deals two hearts." : "Move next to the Trash Monster.";
+    } else if (u && u.skill === "pounce") {
+      skillOk = !!pounceLanding(u);
+      skillHelp = skillOk ? "Leap two tiles and hit." : "Line up two tiles away, with a clear step.";
+    }
+    actionsEl.appendChild(makeButton("btn-move", "Move", {
+      disabled: enemy,
+      pressed: mode === "move",
+      help: u && u.move > 1 ? "Jan can move two steps." : "Move one step.",
+    }));
+    actionsEl.appendChild(makeButton("btn-attack", "Attack", {
+      disabled: enemy || !canAttack,
+      help: canAttack ? "Hit for one heart." : "Move next to the Trash Monster.",
+    }));
+    actionsEl.appendChild(makeButton("btn-wait", "Wait", { disabled: enemy }));
+    actionsEl.appendChild(makeButton("btn-skill", enemy ? "Trash Monster's turn" : (u ? u.skillName : ""), {
+      wide: true,
+      disabled: enemy || !skillOk,
+      help: skillHelp,
+    }));
+  }
+
+  function render() {
+    renderChrome();
+    renderRoster();
+    renderActions();
+    syncTiles();
+    syncPieces();
+  }
+
+  function resetPlace() {
+    cancelLater();
+    units = fresh();
+    phase = "place";
+    selected = "maisie";
+    active = null;
+    mode = "act";
+    turn = null;
+    guard = false;
+    say("Isabel is already on a spot. Tap a glowing tile to place Maisie.");
     render();
   }
 
-  function onCard(id) {
-    if (id === "isabel" || placed[id]) return;
-    if (id === "maisie") {
-      place("maisie", "maisie");
-      return;
-    }
-    if (selected === id) {
-      var spot = !occupancy.meadow ? "meadow" : !occupancy.extra ? "extra" : null;
-      if (spot) place(id, spot);
+  function onChip(id) {
+    if (phase !== "place" || id === "isabel") return;
+    var u = units[id];
+    if (u.placed) {
+      u.placed = false;
+      u.c = null;
+      u.r = null;
+      selected = id;
+      say(u.name + " is back with you.");
+      render();
       return;
     }
     selected = id;
     render();
   }
 
-  function onSpot(spot) {
-    if (spot === "maisie") {
-      if (!placed.maisie) place("maisie", "maisie");
+  function onTile(c, r) {
+    if (phase === "place") {
+      if (!selected || !isEmpty(c, r)) return;
+      var u = units[selected];
+      u.c = c;
+      u.r = r;
+      u.placed = true;
+      say(u.name + " is on a spot.");
+      selected = nextUnplaced();
+      if (!selected) say("Everyone is ready.");
+      render();
       return;
     }
-    if (!selected || placed[selected] || selected === "maisie") return;
-    place(selected, spot);
-  }
-
-  function hinting(spot) {
-    if (!selected || placed[selected]) return false;
-    if (selected === "maisie") return spot === "maisie";
-    if (spot === "meadow") return !occupancy.meadow;
-    if (spot === "extra") return !occupancy.extra;
-    return false;
-  }
-
-  function paintToken(spot) {
-    var img = document.getElementById("token-" + spot);
-    var who = occupancy[spot];
-    if (!who) {
-      img.hidden = true;
-      img.removeAttribute("src");
-      img.alt = "";
+    if (phase !== "fight" || !active || active === "monster") return;
+    var actor = units[active];
+    if (mode === "move") {
+      var spots = reachable(actor);
+      if (!spots[key(c, r)]) return;
+      actor.c = c;
+      actor.r = r;
+      mode = "act";
+      say(actor.name + " moved.");
+      render();
       return;
     }
-    img.src = "assets/" + who + ".png?v=1";
-    img.alt = NAMES[who];
-    img.hidden = false;
+    if (mode === "mend") {
+      var target = unitAt(c, r);
+      var ok = target && mendTargets(units.maisie).some(function (f) { return f.id === target.id; });
+      if (!ok) return;
+      target.hearts = Math.min(target.max, target.hearts + 1);
+      say("Maisie restores a heart for " + target.name + ".");
+      finishFriend("Maisie restores a heart for " + target.name + ".");
+    }
   }
 
-  function show(next) {
-    screen = next;
-    window.clearTimeout(battleTimer);
-    toast.hidden = true;
-    stage.classList.remove("hop");
-    if (next === "battle") {
-      battleTimer = window.setTimeout(function () {
-        if (screen === "battle") show("victory");
-      }, 2400);
+  function finishFriend(line) {
+    mode = "act";
+    if (units.monster.hearts <= 0) {
+      win(line);
+      return;
     }
-    if (next === "turn") say("Ivi's turn.");
-    if (next === "victory") say("We did it!");
+    var idx = ORDER.indexOf(active);
+    beginFriend(idx + 1);
+  }
+
+  function hurt(target, amount) {
+    target.hearts = Math.max(0, target.hearts - amount);
+  }
+
+  function beginFriend(index) {
+    for (var i = index; i < ORDER.length; i++) {
+      var u = units[ORDER[i]];
+      if (u.hearts > 0) {
+        active = u.id;
+        mode = "act";
+        turn = { id: u.id, origin: { c: u.c, r: u.r } };
+        say(u.name + "'s turn. " + roleHint(u.id));
+        render();
+        return;
+      }
+    }
+    beginMonster();
+  }
+
+  function beginMonster() {
+    active = "monster";
+    mode = "enemy";
+    turn = null;
+    say("Trash Monster's turn.");
     render();
+    later(monsterStep, 650);
   }
 
-  function resetPlace() {
-    placed = { isabel: true, maisie: false, ivi: false, jan: false };
-    occupancy = { maisie: null, meadow: null, extra: null };
-    selected = "maisie";
-    say("Isabel is already on a spot. Tap Maisie.");
-  }
-
-  function render() {
-    still.src = STILLS[screen];
-    still.alt = ALT[screen];
-    stage.classList.toggle("screen-battle", screen === "battle");
-    Object.keys(layers).forEach(function (key) {
-      layers[key].hidden = key !== screen;
-    });
-
-    document.querySelectorAll(".card").forEach(function (card) {
-      var id = card.getAttribute("data-who");
-      card.classList.toggle("placed", !!placed[id]);
-      card.classList.toggle("selected", id === selected && !placed[id]);
-      if (id === "isabel") {
-        card.setAttribute("aria-label", "Isabel, already on a spot");
-      } else if (placed[id]) {
-        card.setAttribute("aria-label", NAMES[id] + " is on a spot");
-      } else if (id === selected) {
-        card.setAttribute("aria-label", NAMES[id] + ", chosen. Tap a glowing spot.");
-      } else {
-        card.setAttribute("aria-label", NAMES[id]);
+  function nearestFriend(c, r, friends) {
+    var best = null;
+    var bestD = 99;
+    friends.forEach(function (f) {
+      var d = Math.abs(f.c - c) + Math.abs(f.r - r);
+      if (d < bestD) {
+        bestD = d;
+        best = f;
       }
     });
-
-    document.querySelectorAll(".spot").forEach(function (spot) {
-      spot.classList.toggle("hint", screen === "place" && hinting(spot.getAttribute("data-spot")));
-    });
-
-    paintToken("meadow");
-    paintToken("extra");
-    readyBtn.hidden = !(screen === "place" && allPlaced());
+    return { unit: best, d: bestD };
   }
 
-  document.querySelectorAll(".card").forEach(function (card) {
-    card.addEventListener("click", function () {
-      onCard(card.getAttribute("data-who"));
-    });
-  });
+  function monsterStep() {
+    if (phase !== "fight") return;
+    var monster = units.monster;
+    var friends = livingFriends();
+    if (!friends.length) {
+      lose("The Trash Monster got the friends.");
+      return;
+    }
+    if (!friends.some(function (f) { return adjacent(monster, f); })) {
+      var step = null;
+      var stepScore = 99;
+      DIRS.forEach(function (dir) {
+        var c = monster.c + dir[0];
+        var r = monster.r + dir[1];
+        if (c < 0 || c > 3 || r < 0 || r > 2) return;
+        if (unitAt(c, r)) return;
+        var near = nearestFriend(c, r, friends);
+        var score = near.d - r * 0.05;
+        if (score < stepScore) {
+          stepScore = score;
+          step = { c: c, r: r };
+        }
+      });
+      if (step) {
+        monster.c = step.c;
+        monster.r = step.r;
+        say("Trash Monster moves closer.");
+        render();
+        later(monsterSwing, 620);
+        return;
+      }
+    }
+    monsterSwing();
+  }
 
-  document.querySelectorAll(".spot").forEach(function (spot) {
-    spot.addEventListener("click", function () {
-      onSpot(spot.getAttribute("data-spot"));
-    });
-  });
-
-  document.getElementById("btn-back").addEventListener("click", function () {
-    resetPlace();
+  function monsterSwing() {
+    if (phase !== "fight") return;
+    var monster = units.monster;
+    var adjacentFriends = livingFriends().filter(function (f) { return adjacent(monster, f); });
+    if (!adjacentFriends.length) {
+      guard = false;
+      say("Trash Monster stays back.");
+      render();
+      later(function () { beginFriend(0); }, 650);
+      return;
+    }
+    var target;
+    if (guard && units.isabel.hearts > 0) {
+      target = units.isabel;
+    } else {
+      adjacentFriends.sort(function (a, b) {
+        return a.hearts - b.hearts || ORDER.indexOf(a.id) - ORDER.indexOf(b.id);
+      });
+      target = adjacentFriends[0];
+    }
+    hurt(target, 1);
+    guard = false;
+    var line = "Trash Monster hits " + target.name + ".";
+    say(line);
     render();
+    later(function () {
+      if (phase !== "fight") return;
+      if (!livingFriends().length) {
+        lose(line);
+        return;
+      }
+      beginFriend(0);
+    }, 720);
+  }
+
+  function win(line) {
+    cancelLater();
+    phase = "win";
+    active = null;
+    mode = "act";
+    guard = false;
+    say(line ? line + " We did it!" : "We did it!");
+    render();
+  }
+
+  function lose(line) {
+    cancelLater();
+    phase = "lose";
+    active = null;
+    mode = "act";
+    guard = false;
+    say(line || "Try again.");
+    render();
+  }
+
+  function startFight() {
+    phase = "fight";
+    guard = false;
+    ORDER.forEach(function (id) {
+      units[id].hearts = units[id].max;
+    });
+    units.monster.hearts = units.monster.max;
+    say("Start. Isabel's turn.");
+    beginFriend(0);
+  }
+
+  function onMove() {
+    if (phase !== "fight" || active === "monster") return;
+    var u = units[active];
+    if (!Object.keys(reachable(u)).length) {
+      hintEl.textContent = u.move > 1 ? "Jan has no two-step path." : "No empty step from here.";
+      say(hintEl.textContent);
+      return;
+    }
+    mode = mode === "move" ? "act" : "move";
+    render();
+  }
+
+  function onAttack() {
+    if (phase !== "fight" || !active || active === "monster") return;
+    var u = units[active];
+    if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
+    hurt(units.monster, 1);
+    var line = u.name + " hits the Trash Monster.";
+    say(line);
+    finishFriend(line);
+  }
+
+  function onWait() {
+    if (phase !== "fight" || !active || active === "monster") return;
+    say(units[active].name + " waits.");
+    finishFriend(units[active].name + " waits.");
+  }
+
+  function onSkill() {
+    if (phase !== "fight" || !active || active === "monster") return;
+    var u = units[active];
+    if (u.skill === "front") {
+      if (!canFront(u)) return;
+      guard = true;
+      say("Isabel stands in front.");
+      finishFriend("Isabel stands in front.");
+      return;
+    }
+    if (u.skill === "mend") {
+      var targets = mendTargets(u);
+      if (!targets.length) return;
+      if (targets.length === 1) {
+        targets[0].hearts += 1;
+        var line = "Maisie restores a heart for " + targets[0].name + ".";
+        say(line);
+        finishFriend(line);
+        return;
+      }
+      mode = mode === "mend" ? "act" : "mend";
+      render();
+      return;
+    }
+    if (u.skill === "big") {
+      if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
+      hurt(units.monster, 2);
+      var big = "Ivi's big hit lands.";
+      say(big);
+      finishFriend(big);
+      return;
+    }
+    if (u.skill === "pounce") {
+      var land = pounceLanding(u);
+      if (!land) return;
+      u.c = land.c;
+      u.r = land.r;
+      hurt(units.monster, 1);
+      var leap = "Jan pounces in and hits.";
+      say(leap);
+      finishFriend(leap);
+    }
+  }
+
+  tilesEl.addEventListener("click", function (event) {
+    var btn = event.target.closest(".tile");
+    if (!btn || btn.disabled) return;
+    onTile(Number(btn.dataset.c), Number(btn.dataset.r));
   });
 
-  readyBtn.addEventListener("click", function () {
-    if (allPlaced()) show("ready");
+  rosterEl.addEventListener("click", function (event) {
+    var btn = event.target.closest(".chip");
+    if (!btn || btn.disabled) return;
+    onChip(btn.dataset.who);
   });
 
-  document.getElementById("btn-start").addEventListener("click", function () {
-    show("turn");
-  });
-
-  document.getElementById("btn-move").addEventListener("click", function () {
-    toast.hidden = false;
-    stage.classList.remove("hop");
-    void stage.offsetWidth;
-    stage.classList.add("hop");
-    say("Moved!");
-  });
-
-  document.getElementById("btn-attack").addEventListener("click", function () {
-    show("battle");
-  });
-
-  document.getElementById("btn-battle").addEventListener("click", function () {
-    if (screen === "battle") show("victory");
-  });
-
-  document.getElementById("btn-again").addEventListener("click", function () {
-    resetPlace();
-    show("place");
+  actionsEl.addEventListener("click", function (event) {
+    var btn = event.target.closest("button");
+    if (!btn || btn.disabled) return;
+    if (btn.id === "btn-ready") {
+      if (!allPlaced()) return;
+      phase = "ready";
+      selected = null;
+      say("Ready. Tap Start.");
+      render();
+      return;
+    }
+    if (btn.id === "btn-start") {
+      startFight();
+      return;
+    }
+    if (btn.id === "btn-again") {
+      resetPlace();
+      return;
+    }
+    if (btn.id === "btn-move") onMove();
+    else if (btn.id === "btn-attack") onAttack();
+    else if (btn.id === "btn-wait") onWait();
+    else if (btn.id === "btn-skill") onSkill();
   });
 
   resetPlace();
-  render();
 })();
