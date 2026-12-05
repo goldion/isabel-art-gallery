@@ -1,0 +1,150 @@
+:root {
+  --cream: #faf3e8;
+  --paper: #fff9f1;
+  --ink: #3d3428;
+  --line: #dcc9b0;
+  --cushion: max(70px, 6.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: Nunito, "Trebuchet MS", system-ui, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+}
+
+#app {
+  width: min(100%, 28rem);
+  margin: 0 auto;
+  height: 100vh;
+  height: 100svh;
+  max-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overflow: hidden;
+  background-color: var(--cream);
+  background-image: linear-gradient(rgba(125, 160, 200, 0.18) 1px, transparent 1px);
+  background-size: 100% 1.65rem;
+}
+
+#top {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.9rem 0.35rem;
+  text-align: center;
+}
+
+#eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a06a78;
+}
+
+#place {
+  margin: 0.08rem 0 0;
+  font-size: 1.35rem;
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+#line {
+  margin: 0.18rem 0 0;
+  min-height: 1.25em;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+#stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 0.65rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(214, 194, 168, 0.95);
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: var(--paper);
+  box-shadow: 0 0.35rem 0 rgba(90, 60, 30, 0.08);
+}
+
+#art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center center;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#dock {
+  flex: 0 0 auto;
+  padding: 0.5rem 0.85rem 0.1rem;
+}
+
+#advance {
+  display: block;
+  width: 100%;
+  min-height: 2.85rem;
+  margin: 0;
+  border: 0.16rem solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0.18rem 0 rgba(61, 52, 40, 0.16);
+}
+
+#advance:active {
+  transform: translateY(1px);
+}
+
+button:focus { outline: none; }
+
+#advance:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(232, 135, 154, 0.85);
+}
+
+/* Keeps Continue, Explore, Help, Thanks, and Play again
+   above the phone home indicator / bottom browser bar. */
+#cushion {
+  flex: 0 0 auto;
+  height: var(--cushion);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
