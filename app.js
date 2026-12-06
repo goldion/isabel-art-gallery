@@ -304,6 +304,18 @@ const DEMOS = [
     shelfCover: "10_game_assets/demo/water-city-adventure.png?v=1",
     iframeTitle: "Water City Adventure",
   },
+  {
+    id: "air-water-balls",
+    title: "Air and water balls",
+    kid: "Air and water balls",
+    cardLabel: "Air and water balls",
+    parent: "Air dragon · water dragon · air ball and water ball",
+    blurb: "",
+    kind: "play",
+    playPath: "play/air-water-balls/?v=1",
+    shelfCover: "10_game_assets/demo/air-water-balls.png?v=1",
+    iframeTitle: "Air and water balls",
+  },
 ];
 
 const DEMO_PICKER_ORDER = [
@@ -319,6 +331,7 @@ const DEMO_PICKER_ORDER = [
   "school-day",
   "cat-kingdom-tactics",
   "water-city-adventure",
+  "air-water-balls",
 ];
 
 const NOVELS = [
