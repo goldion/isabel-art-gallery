@@ -7,33 +7,81 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
-  <div id="app">
+  <div id="app" data-phase="arena">
     <header id="top">
       <p id="eyebrow">Air and water balls</p>
       <h1 id="place">VS</h1>
-      <p id="line">Want to fight?</p>
+      <p id="line">Tap to shoot</p>
     </header>
     <figure id="stage">
-      <img
-        id="art"
-        alt="Air dragon and water dragon face each other"
-        width="720"
-        height="1280"
-        draggable="false"
-        decoding="async"
-        src="assets/01-challenge-vs.png?v=1"
-      />
+      <div id="frame">
+        <img
+          id="still-arena"
+          class="still on"
+          alt="Air dragon and water dragon face each other"
+          width="720"
+          height="1280"
+          draggable="false"
+          decoding="async"
+          src="assets/arena.png?v=2"
+        />
+        <img
+          id="still-win"
+          class="still"
+          alt="The dragons and friends celebrate"
+          width="720"
+          height="1280"
+          draggable="false"
+          decoding="async"
+          aria-hidden="true"
+          src="assets/03-yes-we-win.png?v=1"
+        />
+        <img
+          id="still-rest"
+          class="still"
+          alt="The dragons and friends sleep"
+          width="720"
+          height="1280"
+          draggable="false"
+          decoding="async"
+          aria-hidden="true"
+          src="assets/04-rest.png?v=1"
+        />
+        <img
+          id="air-ball"
+          class="ball"
+          alt=""
+          aria-hidden="true"
+          width="192"
+          height="192"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/air-ball.png?v=2"
+        />
+        <img
+          id="water-ball"
+          class="ball"
+          alt=""
+          aria-hidden="true"
+          width="192"
+          height="192"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/water-ball.png?v=2"
+        />
+        <div id="flash" aria-hidden="true"></div>
+      </div>
     </figure>
     <div id="dock">
-      <button type="button" id="advance">Continue</button>
+      <button type="button" id="advance">Shoot</button>
     </div>
     <!-- Empty on purpose: home indicator and the bottom browser bar. -->
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=1"></script>
+  <script src="js/game.js?v=2"></script>
 </body>
 </html>

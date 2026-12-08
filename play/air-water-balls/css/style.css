@@ -4,6 +4,7 @@
   --ink: #3d3428;
   --line: #dcc9b0;
   --cushion: max(70px, 6.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
+  --flight: 1.3s;
 }
 
 * { box-sizing: border-box; }
@@ -81,17 +82,121 @@ body {
   overflow: hidden;
   background: var(--paper);
   box-shadow: 0 0.35rem 0 rgba(90, 60, 30, 0.08);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-#art {
+#app[data-phase="arena"] #stage,
+#app[data-phase="win"] #stage,
+#app[data-phase="rest"] #stage {
+  cursor: pointer;
+}
+
+#frame {
+  position: relative;
+  flex: 0 0 auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 720 / 1280;
+}
+
+.still {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
   object-position: center center;
   display: block;
+  opacity: 0;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.still.on { opacity: 1; }
+
+.ball {
+  position: absolute;
+  width: 32%;
+  height: auto;
+  left: 0;
+  top: 46.5%;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  z-index: 4;
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+#air-ball { left: 43%; }
+#water-ball { left: 61.5%; }
+
+.ball.fly {
+  opacity: 1;
+  animation-duration: var(--flight, 1.3s);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+#air-ball.fly { animation-name: air-fly; }
+#water-ball.fly { animation-name: water-fly; }
+
+@keyframes air-fly {
+  0% {
+    left: 43%;
+    top: 46.5%;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  100% {
+    left: 56%;
+    top: 46.5%;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+@keyframes water-fly {
+  0% {
+    left: 61.5%;
+    top: 46.5%;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  100% {
+    left: 44.5%;
+    top: 46.5%;
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+
+#flash {
+  position: absolute;
+  left: 51%;
+  top: 46.5%;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.4);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(255, 228, 170, 0.55) 46%, rgba(255, 228, 170, 0) 72%);
+}
+
+#flash.on {
+  animation: clash 0.42s ease-out forwards;
+}
+
+@keyframes clash {
+  0% { opacity: 0.2; transform: translate(-50%, -50%) scale(0.35); }
+  40% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.45); }
 }
 
 #dock {
@@ -122,6 +227,12 @@ body {
   transform: translateY(1px);
 }
 
+#advance:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
 button:focus { outline: none; }
 
 #advance:focus-visible {
@@ -130,7 +241,7 @@ button:focus { outline: none; }
   box-shadow: 0 0 0 5px rgba(232, 135, 154, 0.85);
 }
 
-/* Keeps Continue and Play again above the phone home indicator
+/* Keeps Shoot, Continue, and Play again above the phone home indicator
    and the bottom browser bar. */
 #cushion {
   flex: 0 0 auto;

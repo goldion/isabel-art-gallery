@@ -15,6 +15,6 @@ Built output only — no game source trees. Published for anonymous play at `/pl
 | `soft-next-ops/` | Isabel Art Gallery (Soft PASS pack) | Soft PASS gate → war-room board | Three.js Hammer Studio · eight desks · gate stage via Worker + `gate-status.json` |
 | `cat-kingdom-tactics/` | Isabel Art Gallery (board pieces pack) | 4×3 meadow board + cutouts | Place friends · short fight with Trash Monster |
 | `water-city-adventure/` | Isabel Art Gallery (layout pack) | attached stills | Short tap rescue · sea city · lotus dragon · undersea home |
-| `air-water-balls/` | Isabel Art Gallery (layout pack) | attached stills | Short tap fight · air ball and water ball · win · rest |
+| `air-water-balls/` | Isabel Art Gallery (layout pack) | attached stills | Tap to shoot · air ball and water ball · win · rest |
 
 Legacy picnic showcase stickers remain under `showcase/picnic/`; Demo hub links `dragon-ville-picnic/`, `queen-team-up/`, `spelling-vs-lennon/`, and `soft-next-ops/` play slices only.
