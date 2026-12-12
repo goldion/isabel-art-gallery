@@ -7,26 +7,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=2" />
+  <link rel="stylesheet" href="css/style.css?v=3" />
 </head>
 <body>
   <div id="app" data-phase="arena">
     <header id="top">
       <p id="eyebrow">Air and water balls</p>
       <h1 id="place">VS</h1>
-      <p id="line">Tap to shoot</p>
+      <p id="line">Drag to aim</p>
     </header>
     <figure id="stage">
       <div id="frame">
         <img
           id="still-arena"
           class="still on"
-          alt="Air dragon and water dragon face each other"
+          alt="Lined notebook arena"
           width="720"
           height="1280"
           draggable="false"
           decoding="async"
-          src="assets/arena.png?v=2"
+          src="assets/arena-empty.png?v=1"
         />
         <img
           id="still-win"
@@ -51,6 +51,28 @@
           src="assets/04-rest.png?v=1"
         />
         <img
+          id="air-dragon"
+          class="sprite"
+          alt=""
+          aria-hidden="true"
+          width="332"
+          height="342"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/air-dragon.png?v=1"
+        />
+        <img
+          id="water-dragon"
+          class="sprite"
+          alt=""
+          aria-hidden="true"
+          width="268"
+          height="326"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/water-dragon.png?v=1"
+        />
+        <img
           id="air-ball"
           class="ball"
           alt=""
@@ -61,27 +83,20 @@
           decoding="async"
           src="assets/sprites/air-ball.png?v=2"
         />
-        <img
-          id="water-ball"
-          class="ball"
-          alt=""
-          aria-hidden="true"
-          width="192"
-          height="192"
-          draggable="false"
-          decoding="async"
-          src="assets/sprites/water-ball.png?v=2"
-        />
+        <svg id="aim-svg" viewBox="0 0 720 1280" aria-hidden="true">
+          <line id="aim-glow" x1="0" y1="0" x2="0" y2="0" />
+          <line id="aim" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
         <div id="flash" aria-hidden="true"></div>
       </div>
     </figure>
     <div id="dock">
-      <button type="button" id="advance">Shoot</button>
+      <button type="button" id="advance" disabled>Drag to aim</button>
     </div>
     <!-- Empty on purpose: home indicator and the bottom browser bar. -->
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=2"></script>
+  <script src="js/game.js?v=3"></script>
 </body>
 </html>

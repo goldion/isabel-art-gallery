@@ -4,7 +4,6 @@
   --ink: #3d3428;
   --line: #dcc9b0;
   --cushion: max(70px, 6.5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
-  --flight: 1.3s;
 }
 
 * { box-sizing: border-box; }
@@ -38,6 +37,8 @@ body {
   background-color: var(--cream);
   background-image: linear-gradient(rgba(125, 160, 200, 0.18) 1px, transparent 1px);
   background-size: 100% 1.65rem;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #top {
@@ -82,11 +83,13 @@ body {
   overflow: hidden;
   background: var(--paper);
   box-shadow: 0 0.35rem 0 rgba(90, 60, 30, 0.08);
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-#app[data-phase="arena"] #stage,
+#app[data-phase="arena"] #stage { cursor: grab; }
+#app[data-phase="arena"] #stage.dragging { cursor: grabbing; }
+
 #app[data-phase="win"] #stage,
 #app[data-phase="rest"] #stage {
   cursor: pointer;
@@ -98,6 +101,8 @@ body {
   height: 100%;
   max-width: 100%;
   aspect-ratio: 720 / 1280;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .still {
@@ -117,72 +122,94 @@ body {
 
 .still.on { opacity: 1; }
 
+.sprite {
+  position: absolute;
+  z-index: 3;
+  height: auto;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Start spots on the 720×1280 arena, before the script moves them. */
+#air-dragon {
+  left: 0;
+  top: 35.703125%;
+  width: 46.111111%;
+}
+
+#water-dragon {
+  left: 61.666667%;
+  top: 38.125%;
+  width: 37.222222%;
+}
+
 .ball {
   position: absolute;
-  width: 32%;
+  z-index: 4;
+  width: 26.666667%;
   height: auto;
   left: 0;
-  top: 46.5%;
+  top: 0;
   display: block;
   opacity: 0;
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  z-index: 4;
-  transform: translate(-50%, -50%) scale(0.92);
 }
 
-#air-ball { left: 43%; }
-#water-ball { left: 61.5%; }
+.ball.on { opacity: 1; }
 
-.ball.fly {
-  opacity: 1;
-  animation-duration: var(--flight, 1.3s);
-  animation-timing-function: linear;
-  animation-fill-mode: both;
+#app[data-phase="win"] .sprite,
+#app[data-phase="rest"] .sprite,
+#app[data-phase="win"] .ball,
+#app[data-phase="rest"] .ball,
+#app[data-phase="win"] #aim-svg,
+#app[data-phase="rest"] #aim-svg {
+  opacity: 0;
 }
 
-#air-ball.fly { animation-name: air-fly; }
-#water-ball.fly { animation-name: water-fly; }
-
-@keyframes air-fly {
-  0% {
-    left: 43%;
-    top: 46.5%;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(0.92);
-  }
-  100% {
-    left: 56%;
-    top: 46.5%;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
-  }
+#aim-svg {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
 }
 
-@keyframes water-fly {
-  0% {
-    left: 61.5%;
-    top: 46.5%;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(0.92);
-  }
-  100% {
-    left: 44.5%;
-    top: 46.5%;
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
-  }
+#aim-glow,
+#aim {
+  fill: none;
+  stroke-linecap: round;
+  opacity: 0;
 }
+
+#aim-glow {
+  stroke: #fff9f1;
+  stroke-width: 34;
+  stroke-dasharray: 0.4 36;
+}
+
+#aim {
+  stroke: #3d3428;
+  stroke-width: 18;
+  stroke-dasharray: 0.4 36;
+}
+
+#aim-glow.on,
+#aim.on { opacity: 1; }
 
 #flash {
   position: absolute;
-  left: 51%;
-  top: 46.5%;
+  left: 50%;
+  top: 50%;
   width: 18%;
   aspect-ratio: 1;
   border-radius: 50%;
-  z-index: 5;
+  z-index: 6;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.4);
@@ -241,7 +268,7 @@ button:focus { outline: none; }
   box-shadow: 0 0 0 5px rgba(232, 135, 154, 0.85);
 }
 
-/* Keeps Shoot, Continue, and Play again above the phone home indicator
+/* Keeps Continue and Play again above the phone home indicator
    and the bottom browser bar. */
 #cushion {
   flex: 0 0 auto;
