@@ -312,7 +312,7 @@ const DEMOS = [
     parent: "Air dragon · water dragon · air ball and water ball",
     blurb: "",
     kind: "play",
-    playPath: "play/air-water-balls/?v=2",
+    playPath: "play/air-water-balls/?v=3",
     shelfCover: "10_game_assets/demo/air-water-balls.png?v=2",
     iframeTitle: "Air and water balls",
   },
