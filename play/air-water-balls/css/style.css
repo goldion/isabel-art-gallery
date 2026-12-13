@@ -87,6 +87,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+#app[data-phase="pick"] #stage { cursor: pointer; }
 #app[data-phase="arena"] #stage { cursor: grab; }
 #app[data-phase="arena"] #stage.dragging { cursor: grabbing; }
 
@@ -100,7 +101,7 @@ body {
   flex: 0 0 auto;
   height: 100%;
   max-width: 100%;
-  aspect-ratio: 720 / 1280;
+  aspect-ratio: 1080 / 1920;
   overflow: hidden;
   touch-action: none;
 }
@@ -132,23 +133,15 @@ body {
   -webkit-user-drag: none;
 }
 
-/* Start spots on the 720×1280 arena, before the script moves them. */
-#air-dragon {
-  left: 0;
-  top: 35.703125%;
-  width: 46.111111%;
-}
-
-#water-dragon {
-  left: 61.666667%;
-  top: 38.125%;
-  width: 37.222222%;
+.sprite.mirror {
+  transform: scaleX(-1);
+  transform-origin: center center;
 }
 
 .ball {
   position: absolute;
   z-index: 4;
-  width: 26.666667%;
+  width: 17.777778%;
   height: auto;
   left: 0;
   top: 0;
@@ -161,13 +154,82 @@ body {
 
 .ball.on { opacity: 1; }
 
-#app[data-phase="win"] .sprite,
-#app[data-phase="rest"] .sprite,
+#app[data-phase="pick"] .sprite,
+#app[data-phase="pick"] .ball,
 #app[data-phase="win"] .ball,
 #app[data-phase="rest"] .ball,
+#app[data-phase="pick"] #aim-svg,
 #app[data-phase="win"] #aim-svg,
 #app[data-phase="rest"] #aim-svg {
   opacity: 0;
+}
+
+#picks {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+}
+
+#app:not([data-phase="pick"]) #picks {
+  display: none;
+}
+
+#picks button {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 1.1rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#picks button:focus { outline: none; }
+
+#picks button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -8px;
+  box-shadow: inset 0 0 0 4px rgba(232, 135, 154, 0.9);
+}
+
+/* 2×3 cells on the 1080×1920 pick still, centered on the pack slots. */
+#picks button[data-dragon="air"] {
+  left: 7.407407%;
+  top: 11.458333%;
+  width: 39.814815%;
+  height: 25%;
+}
+#picks button[data-dragon="water"] {
+  left: 52.777778%;
+  top: 11.458333%;
+  width: 39.814815%;
+  height: 25%;
+}
+#picks button[data-dragon="blue-princess"] {
+  left: 7.407407%;
+  top: 38.541667%;
+  width: 39.814815%;
+  height: 25%;
+}
+#picks button[data-dragon="yellow-lightning"] {
+  left: 52.777778%;
+  top: 38.541667%;
+  width: 39.814815%;
+  height: 25%;
+}
+#picks button[data-dragon="pink-bunny"] {
+  left: 7.407407%;
+  top: 65.625%;
+  width: 39.814815%;
+  height: 25%;
+}
+#picks button[data-dragon="purple-fox"] {
+  left: 52.777778%;
+  top: 65.625%;
+  width: 39.814815%;
+  height: 25%;
 }
 
 #aim-svg {
@@ -189,14 +251,14 @@ body {
 
 #aim-glow {
   stroke: #fff9f1;
-  stroke-width: 34;
-  stroke-dasharray: 0.4 36;
+  stroke-width: 51;
+  stroke-dasharray: 0.6 54;
 }
 
 #aim {
   stroke: #3d3428;
-  stroke-width: 18;
-  stroke-dasharray: 0.4 36;
+  stroke-width: 27;
+  stroke-dasharray: 0.6 54;
 }
 
 #aim-glow.on,
