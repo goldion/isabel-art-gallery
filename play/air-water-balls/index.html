@@ -7,73 +7,78 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body>
-  <div id="app" data-phase="arena">
+  <div id="app" data-phase="pick">
     <header id="top">
       <p id="eyebrow">Air and water balls</p>
-      <h1 id="place">VS</h1>
-      <p id="line">Drag to aim</p>
+      <h1 id="place">Pick one</h1>
+      <p id="line">Tap a dragon</p>
     </header>
     <figure id="stage">
       <div id="frame">
         <img
-          id="still-arena"
+          id="still-pick"
           class="still on"
-          alt="Lined notebook arena"
-          width="720"
-          height="1280"
+          alt="Six dragons on lined paper"
+          width="1080"
+          height="1920"
           draggable="false"
           decoding="async"
-          src="assets/arena-empty.png?v=1"
+          src="assets/pick-six.png?v=1"
+        />
+        <img
+          id="still-arena"
+          class="still"
+          alt="Lined notebook arena"
+          width="1080"
+          height="1920"
+          draggable="false"
+          decoding="async"
+          aria-hidden="true"
+          src="assets/arena-empty.png?v=2"
         />
         <img
           id="still-win"
           class="still"
-          alt="The dragons and friends celebrate"
-          width="720"
-          height="1280"
+          alt="A celebration on lined paper"
+          width="1080"
+          height="1920"
           draggable="false"
           decoding="async"
           aria-hidden="true"
-          src="assets/03-yes-we-win.png?v=1"
+          src="assets/win-neutral.png?v=1"
         />
         <img
           id="still-rest"
           class="still"
-          alt="The dragons and friends sleep"
-          width="720"
-          height="1280"
+          alt="A rest on lined paper"
+          width="1080"
+          height="1920"
           draggable="false"
           decoding="async"
           aria-hidden="true"
-          src="assets/04-rest.png?v=1"
+          src="assets/rest-neutral.png?v=1"
         />
         <img
-          id="air-dragon"
+          id="player-dragon"
           class="sprite"
           alt=""
           aria-hidden="true"
-          width="332"
-          height="342"
           draggable="false"
           decoding="async"
-          src="assets/sprites/air-dragon.png?v=1"
         />
         <img
-          id="water-dragon"
+          id="opponent-dragon"
           class="sprite"
           alt=""
           aria-hidden="true"
-          width="268"
-          height="326"
           draggable="false"
           decoding="async"
-          src="assets/sprites/water-dragon.png?v=1"
         />
         <img
-          id="air-ball"
+          id="player-ball"
           class="ball"
           alt=""
           aria-hidden="true"
@@ -81,22 +86,39 @@
           height="192"
           draggable="false"
           decoding="async"
-          src="assets/sprites/air-ball.png?v=2"
         />
-        <svg id="aim-svg" viewBox="0 0 720 1280" aria-hidden="true">
+        <img
+          id="opponent-ball"
+          class="ball"
+          alt=""
+          aria-hidden="true"
+          width="192"
+          height="192"
+          draggable="false"
+          decoding="async"
+        />
+        <svg id="aim-svg" viewBox="0 0 1080 1920" aria-hidden="true">
           <line id="aim-glow" x1="0" y1="0" x2="0" y2="0" />
           <line id="aim" x1="0" y1="0" x2="0" y2="0" />
         </svg>
         <div id="flash" aria-hidden="true"></div>
+        <div id="picks">
+          <button type="button" data-dragon="air"><span class="sr">Air dragon</span></button>
+          <button type="button" data-dragon="water"><span class="sr">Water dragon</span></button>
+          <button type="button" data-dragon="blue-princess"><span class="sr">Blue princess dragon</span></button>
+          <button type="button" data-dragon="yellow-lightning"><span class="sr">Yellow lightning dragon</span></button>
+          <button type="button" data-dragon="pink-bunny"><span class="sr">Pink bunny dragon</span></button>
+          <button type="button" data-dragon="purple-fox"><span class="sr">Purple fox dragon</span></button>
+        </div>
       </div>
     </figure>
     <div id="dock">
-      <button type="button" id="advance" disabled>Drag to aim</button>
+      <button type="button" id="advance" disabled>Tap a dragon</button>
     </div>
     <!-- Empty on purpose: home indicator and the bottom browser bar. -->
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=3"></script>
+  <script src="js/game.js?v=4"></script>
 </body>
 </html>
