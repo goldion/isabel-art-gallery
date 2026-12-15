@@ -1,30 +1,20 @@
-# Air and water balls — SIX-DRAGON pack
+# Air and water balls — WIDE pack
 
-Pack path: `/workspace/isabel-art/air-water-balls-six/`  
-Art start only (Hammer “Yes build with these 6” ~14:17 HKT Sun 13 Dec 2026). **Not** tip go. **Not** merge go. Live Gallery untouched.
+Pack path: `/workspace/isabel-art/air-water-balls-wide/`  
+Art start only (CTO relay: Hammer confirmed next pack ~14:24 HKT Tue 15 Dec 2026). **Not** tip go. **Not** merge go. Live Gallery untouched.
 
 ## Design
 
-1. **Pick** one of six dragons as the player; one of the other five is the opponent.
-2. **Arena** is bigger than the old 720×1280 fight: **1080×1920** RGB lined notebook paper (1.5×), empty of dragons, phone portrait. Same pastel wash + horizontal blue lines as aim `arena-empty`.
-3. Player **drags** to move and aim the chosen dragon, **releases** to shoot a kid-safe round ball.
-4. Opponent **moves on its own** and can shoot back (also a round ball).
-5. A hit goes to **yes we win**, then **rest**.
+1. **Arena** is wider than tall: **1920×1080** RGB. More room left↔right than the six-pack 1080×1920 fight.
+2. Each dragon has **3 HP**. Each hit takes **1 HP**. At **0** that dragon is defeated.
+3. Opponent reaches 0 → player wins (`win-neutral`). Player reaches 0 → **Try again** (`try-again`), both dragons return to start spots.
+4. **Six** empty arena backgrounds (one per match feel), crayon notebook kinship, clearly different scenes.
+5. Six dragons + matching round balls copied **unchanged** from `air-water-balls-six` (**SHA MATCH**).
+6. Pick screen stays six-dragon pick (portrait **1080×1920**, copied unchanged).
+7. Win / rest stay **pair-neutral** (no baked dragons), refit to **1920×1080**.
+8. Kid-safe **round balls** only. No guns.
 
-### Win / rest decision (pair-neutral)
-
-Aim pack `03-yes-we-win.png` / `04-rest.png` bake the **air + water** pair (plus teddy / small friends). They **cannot** show an arbitrary chosen pair.
-
-This pack ships **pair-neutral** backgrounds:
-
-- `stills/win-neutral.png` — lined-notebook crayon celebration (confetti / streamers), **no dragons**
-- `stills/rest-neutral.png` — rest mood (clouds, Zz, pillow/blanket doodles), **no dragons**
-
-Code places the chosen player and opponent cutouts on these stills.  
-**Do not** make 15 or 30 pair stills.  
-Old air+water win/rest are copied to `refs/` **as reference only**, not as ship win/rest for arbitrary pairs.
-
-## Facing
+## Facing (from six pack)
 
 | Dragon | Native facing | Notes |
 |--------|---------------|-------|
@@ -35,49 +25,74 @@ Old air+water win/rest are copied to `refs/` **as reference only**, not as ship 
 | pink-bunny | forward / slight left (wave) | Code may mirror |
 | purple-fox | right (stand) | Code may mirror |
 
-One facing per dragon is enough; **code may mirror** a sprite so the two face each other.
+One facing per dragon is enough; **code may mirror** so the two face each other.
 
-## Suggested start spots (arena 1080×1920)
+## Start spots (arena 1920×1080)
 
-Player (left) and opponent (right), mid-lower field:
+Player (left) and opponent (right), mid-lower field. Anchors are **top-left of sprite** at scale ~1.15 (native cutout sizes vary):
 
-| Role | Anchor (top-left of sprite) | Notes |
-|------|-----------------------------|-------|
-| Player | `(90, 900)` | Place chosen dragon cutout; scale ~1.0 |
-| Opponent | `(700, 920)` | Place opponent cutout; mirror if needed |
+| Role | Anchor (top-left) | Notes |
+|------|-------------------|-------|
+| Player | `(140, 620)` | Chosen dragon; scale ~1.15 |
+| Opponent | `(1480, 640)` | Opponent cutout; mirror if needed |
 
-Ball spawn: near the dragon’s snout / front; ball sprites are 192×192 RGBA.
+Ball spawn: near the dragon’s snout / front; ball sprites are 192×192 RGBA (scale ~0.55 in fight if needed).
 
-## Pick screen (`stills/pick-six.png`) — 1080×1920
+Horizontal play corridor roughly y≈560–1000; keep clear of sky doodles on scenic BGs.
 
-No painted titles, names, hearts, or HP (CSS owns labels).  
-Six cutouts in 2 columns × 3 rows on lined paper.
+## HP marker
 
-| Slot | Dragon | Center (cx, cy) | Approx top-left |
-|------|--------|-----------------|-----------------|
-| 0 | air-dragon | (295, 460) | (90, 249) |
-| 1 | water-dragon | (785, 460) | (596, 230) |
-| 2 | blue-princess-dragon | (295, 980) | (109, 750) |
-| 3 | yellow-lightning-dragon | (785, 980) | (580, 771) |
-| 4 | pink-bunny-dragon | (295, 1500) | (141, 1270) |
-| 5 | purple-fox-dragon | (785, 1500) | (619, 1270) |
+Small 3-pip crayon circles (filled = remaining HP; hollow outline = lost).
 
-Hit targets ≈ cell ~430×480. Cutouts also usable alone as pick sprites.
+| State | File | Size | Placement |
+|-------|------|------|-----------|
+| 3 HP | `sprites/hp-3.png` | 168×56 RGBA | Above dragon, centered on sprite |
+| 2 HP | `sprites/hp-2.png` | 168×56 RGBA | Same |
+| 1 HP | `sprites/hp-1.png` | 168×56 RGBA | Same |
+| 0 HP | `sprites/hp-0.png` | 168×56 RGBA | Same (defeated) |
+| Sheet | `sprites/hp-sheet.png` | 200×260 RGBA | Optional; rows = 3,2,1,0 stacked |
 
-## Win / rest placement (neutral stills 1080×1920)
+Suggested HP top-left: player `(player_x + sprite_w/2 - 84, player_y - 60)`; opponent likewise.  
+Pips are crayon marks — **not** guns or weapon icons. Code swaps the four PNG states.
 
-Suggested lower-third pair placement (code may tune):
+## Try again flow
 
-| Role | Approx top-left | Scale |
-|------|-----------------|-------|
-| Player (left) | `(180, 1100)` win / `(200, 1200)` rest | ~0.85–0.9 |
-| Opponent (right) | `(580, 1120)` win / `(600, 1220)` rest | ~0.85–0.9 |
+1. Player HP hits 0 → show `stills/try-again.png` (1920×1080, words **"Try again"** in crayon, pair-neutral, no baked dragons).
+2. Code may place both cutouts on the lower field (same anchors as fight, or slightly lower).
+3. On continue / tap → both dragons return to **start spots** on the chosen arena BG with HP reset to 3.
+
+## Six arena backgrounds (all 1920×1080 RGB)
+
+| File | Match feel |
+|------|------------|
+| `stills/bg-lined-rainbow.png` | Lined notebook + soft rainbow wash (kinship base) |
+| `stills/bg-sunny-meadow.png` | Sun + grass meadow |
+| `stills/bg-sky-clouds.png` | Day sky + fluffy clouds over lined paper |
+| `stills/bg-ocean-waves.png` | Ocean waves / water under sky |
+| `stills/bg-night-stars.png` | Night wash + moon + stars |
+| `stills/bg-flower-garden.png` | Garden flowers along bottom |
+
+Empty of dragons. Code picks one BG per match (e.g. by pair or random).
+
+## Pick screen
+
+`stills/pick-six.png` — **1080×1920** portrait (copied SHA MATCH from six pack; landscape refit not required).  
+Six cutouts in 2×3 grid; see six-pack LAYOUT for slot centers. CSS owns labels.
+
+## Win / rest placement (neutral stills 1920×1080)
+
+Pair-neutral; code places cutouts. Suggested lower-third:
+
+| Role | Win approx top-left | Rest approx top-left | Scale |
+|------|---------------------|----------------------|-------|
+| Player (left) | `(420, 620)` | `(440, 640)` | ~0.9–1.0 |
+| Opponent (right) | `(1180, 640)` | `(1200, 660)` | ~0.9–1.0 |
 
 Mirror opponent if both face the same way. Keep clear of confetti (win top) and pillow doodle (rest bottom).
 
 ## Ship files
 
-### Sprites (RGBA cutouts + balls)
+### Sprites (RGBA) — dragons/balls SHA MATCH six pack
 
 | File | Size | Mode | SHA256 |
 |------|------|------|--------|
@@ -93,46 +108,48 @@ Mirror opponent if both face the same way. Keep clear of confetti (win top) and 
 | sprites/yellow-lightning-ball.png | 192×192 | RGBA | `d85f503d8607c5f1205ef5715784b0ba1baa3dbd51a0430e59ccc18b6baf65c1` |
 | sprites/pink-bunny-ball.png | 192×192 | RGBA | `797166cfd97e9565bf1d5afe97d2e70451ff9e43f83860af1b705d00c3581667` |
 | sprites/purple-fox-ball.png | 192×192 | RGBA | `56cf2c8d56c082685e21708b9b27e833aba5a81ba9b3fb11eeaaaeeb57ead25d` |
+| sprites/hp-3.png | 168×56 | RGBA | `e2965e21799a495d33c65ee3e3bfe2d01fd9532470d81498d707b52f1d5c84bf` |
+| sprites/hp-2.png | 168×56 | RGBA | `be30819e963dffcab58dc115f359ab06663260f8da6f294dc0f606757fc63da4` |
+| sprites/hp-1.png | 168×56 | RGBA | `1e0516d48931456f593a0e38af673fe69097529d70aecbcfeec2da7681501399` |
+| sprites/hp-0.png | 168×56 | RGBA | `02d97a65383a6274718d1fcfe6aa085d83a50f35fe1793063b6b1e9de75b536f` |
+| sprites/hp-sheet.png | 200×260 | RGBA | `9a638282378820715d9d76f2d7c1555edbfb2f43f087fa71142d5a727f415afe` |
 
 ### Stills
 
 | File | Size | Mode | SHA256 |
 |------|------|------|--------|
-| stills/arena-empty.png | 1080×1920 | RGB | `c454758e66c6140fd850d187696652aa2e256da8ebee020954759e1fdc6cb11c` |
+| stills/bg-lined-rainbow.png | 1920×1080 | RGB | `a812e0f1fa296a1c5b0503569eb3c746c1b9cfd5411942f57c5b5d57d1f6edf2` |
+| stills/bg-sunny-meadow.png | 1920×1080 | RGB | `204fad60e0fb2ce4fe63433d27c06a188a754b2d926d840fffc49ec6401231b4` |
+| stills/bg-sky-clouds.png | 1920×1080 | RGB | `2feb08c4318ca022845c35c8165ccc0267c90e94a49de75d5cc1aa53a17e3ba0` |
+| stills/bg-ocean-waves.png | 1920×1080 | RGB | `08251800dd635ad9b6774d28a4a26e25618aee774b9b0ea0fadf939cd083cb50` |
+| stills/bg-night-stars.png | 1920×1080 | RGB | `36f21c2c0199069890a0aef8dc82c8f3f50bbc3243b6123eef521e825da13258` |
+| stills/bg-flower-garden.png | 1920×1080 | RGB | `4e6148502c625ecc3a327da2918de8c6d5b77f828b3cd3d6a9c94cbf5a915d1d` |
+| stills/try-again.png | 1920×1080 | RGB | `fedacb8fb775616c770dae76bc40bfb9b8a1ffd518b9e0602386f699c922bf8c` |
+| stills/win-neutral.png | 1920×1080 | RGB | `dace3d2edf43b76a802c47183b127b8dd40f07e9c48f51c163b879b8be6c6a5a` |
+| stills/rest-neutral.png | 1920×1080 | RGB | `a8d48644e7e605114916e817ee98b54ba65a8f590a6ed1d9edd39ac4fc279b10` |
 | stills/pick-six.png | 1080×1920 | RGB | `25f593d6208930ea18641209ce21d66a0ba286a83e2f7d17f97a6bfe178c3067` |
-| stills/win-neutral.png | 1080×1920 | RGB | `ab2fee162887a18a1a79aba26f9813b2b34d2628cbd8b71208b9d925f807f017` |
-| stills/rest-neutral.png | 1080×1920 | RGB | `9256215c1babadea2751eaa19b471e68bacc4cd8cd675aa2bf62b16e6d59b790` |
-
-### Refs (not ship gameplay)
-
-| File | Note |
-|------|------|
-| refs/03-yes-we-win-air-water.png | Aim win; air+water baked; reference only |
-| refs/04-rest-air-water.png | Aim rest; air+water baked; reference only |
-
-## Copy matches (from aim pack)
-
-- `air-dragon.png` / `water-dragon.png` / `air-ball.png` / `water-ball.png` — **SHA MATCH** aim pack, copied unchanged.
-- Picnic four: cut from `dragon-ville-picnic/characters/*` pose sheets (cape / fly / wave / stand). Labels, 公主, egg, basket, blanket, apple removed. Borders transparent.
 
 ## Play flow (for code)
 
-1. Show `pick-six` → player taps one dragon; opponent = another of the five (random or second tap).
-2. Show `arena-empty`; place player + opponent cutouts at start spots; attach matching `*-ball.png`.
-3. Drag player dragon to move/aim; on release, shoot round ball toward aim vector.
-4. Opponent AI moves and may shoot its ball back.
-5. On hit → `win-neutral` + place both cutouts → then `rest-neutral` + place both cutouts.
+1. Show `pick-six` → player picks one dragon; opponent = another of the five.
+2. Pick one of the six `bg-*.png` arenas; place player + opponent at start spots; attach matching `*-ball.png`; show `hp-3` above each.
+3. Drag player to move/aim; release to shoot round ball. Opponent AI moves and may shoot back.
+4. On hit → decrement that dragon’s HP sprite (3→2→1→0).
+5. Opponent HP 0 → `win-neutral` + place both cutouts → then `rest-neutral`.
+6. Player HP 0 → `try-again` → reset both to start with HP 3.
 
 ## Style / cast
 
-Isabel crayon notebook. Not Cat Kingdom cats, Water City sisters, Queen/Pond mermaids. No Isabel, no Maisie.  
-Pink bunny keeps long ears + small dragon tail. Purple fox keeps pointed ears + fox tail.
+Isabel crayon notebook. Not Cat Kingdom cats. No Isabel, no Maisie.  
+Pink bunny keeps long ears + small dragon tail. Purple fox keeps pointed ears + fox tail.  
+No guns. Round balls only.
 
 ## Leftovers
 
-- Air dragon: tall horn **plus** a smaller point beside it (known, from aim cutout).
-- Blue princess cutout uses **cape** pose (not throw/roar).
-- Rest-neutral includes pillow/blanket doodles at bottom (no dragons).
+- Pick screen remains **portrait** 1080×1920 (six-pack copy); fight/win/rest/try-again/BGs are landscape 1920×1080.
+- Air dragon: tall horn plus smaller point beside it (known, from aim/six cutout).
+- Blue princess cutout uses **cape** pose.
+- `_work/` holds generation scratch and sibling SHA logs (not ship gameplay).
 
 ## Magenta
 

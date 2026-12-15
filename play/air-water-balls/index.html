@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body>
   <div id="app" data-phase="pick">
@@ -31,35 +31,46 @@
         <img
           id="still-arena"
           class="still"
-          alt="Lined notebook arena"
-          width="1080"
-          height="1920"
+          alt="Lined paper with a soft rainbow"
+          width="1920"
+          height="1080"
           draggable="false"
           decoding="async"
           aria-hidden="true"
-          src="assets/arena-empty.png?v=2"
+          src="assets/bg-lined-rainbow.png?v=5"
+        />
+        <img
+          id="still-try"
+          class="still"
+          alt="Try again, written in crayon on lined paper"
+          width="1920"
+          height="1080"
+          draggable="false"
+          decoding="async"
+          aria-hidden="true"
+          src="assets/try-again.png?v=5"
         />
         <img
           id="still-win"
           class="still"
           alt="A celebration on lined paper"
-          width="1080"
-          height="1920"
+          width="1920"
+          height="1080"
           draggable="false"
           decoding="async"
           aria-hidden="true"
-          src="assets/win-neutral.png?v=1"
+          src="assets/win-neutral.png?v=5"
         />
         <img
           id="still-rest"
           class="still"
           alt="A rest on lined paper"
-          width="1080"
-          height="1920"
+          width="1920"
+          height="1080"
           draggable="false"
           decoding="async"
           aria-hidden="true"
-          src="assets/rest-neutral.png?v=1"
+          src="assets/rest-neutral.png?v=5"
         />
         <img
           id="player-dragon"
@@ -76,6 +87,28 @@
           aria-hidden="true"
           draggable="false"
           decoding="async"
+        />
+        <img
+          id="player-hp"
+          class="hp"
+          alt=""
+          aria-hidden="true"
+          width="168"
+          height="56"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/hp-3.png?v=5"
+        />
+        <img
+          id="opponent-hp"
+          class="hp"
+          alt=""
+          aria-hidden="true"
+          width="168"
+          height="56"
+          draggable="false"
+          decoding="async"
+          src="assets/sprites/hp-3.png?v=5"
         />
         <img
           id="player-ball"
@@ -119,6 +152,6 @@
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=4"></script>
+  <script src="js/game.js?v=5"></script>
 </body>
 </html>

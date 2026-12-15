@@ -92,7 +92,8 @@ body {
 #app[data-phase="arena"] #stage.dragging { cursor: grabbing; }
 
 #app[data-phase="win"] #stage,
-#app[data-phase="rest"] #stage {
+#app[data-phase="rest"] #stage,
+#app[data-phase="tryagain"] #stage {
   cursor: pointer;
 }
 
@@ -101,9 +102,18 @@ body {
   flex: 0 0 auto;
   height: 100%;
   max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 1080 / 1920;
   overflow: hidden;
   touch-action: none;
+}
+
+#app[data-phase="arena"] #frame,
+#app[data-phase="flying"] #frame,
+#app[data-phase="tryagain"] #frame,
+#app[data-phase="win"] #frame,
+#app[data-phase="rest"] #frame {
+  aspect-ratio: 1920 / 1080;
 }
 
 .still {
@@ -138,6 +148,23 @@ body {
   transform-origin: center center;
 }
 
+.hp {
+  position: absolute;
+  z-index: 6;
+  height: auto;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+#app[data-phase="arena"] .hp,
+#app[data-phase="flying"] .hp,
+#app[data-phase="tryagain"] .hp {
+  opacity: 1;
+}
+
 .ball {
   position: absolute;
   z-index: 4;
@@ -156,11 +183,14 @@ body {
 
 #app[data-phase="pick"] .sprite,
 #app[data-phase="pick"] .ball,
+#app[data-phase="pick"] .hp,
 #app[data-phase="win"] .ball,
 #app[data-phase="rest"] .ball,
+#app[data-phase="tryagain"] .ball,
 #app[data-phase="pick"] #aim-svg,
 #app[data-phase="win"] #aim-svg,
-#app[data-phase="rest"] #aim-svg {
+#app[data-phase="rest"] #aim-svg,
+#app[data-phase="tryagain"] #aim-svg {
   opacity: 0;
 }
 
@@ -251,14 +281,14 @@ body {
 
 #aim-glow {
   stroke: #fff9f1;
-  stroke-width: 51;
-  stroke-dasharray: 0.6 54;
+  stroke-width: 90;
+  stroke-dasharray: 1 96;
 }
 
 #aim {
   stroke: #3d3428;
-  stroke-width: 27;
-  stroke-dasharray: 0.6 54;
+  stroke-width: 48;
+  stroke-dasharray: 1 96;
 }
 
 #aim-glow.on,
