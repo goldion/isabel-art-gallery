@@ -312,7 +312,7 @@ const DEMOS = [
     parent: "Pick one of six dragons · drag to aim · let go to shoot",
     blurb: "",
     kind: "play",
-    playPath: "play/air-water-balls/?v=4",
+    playPath: "play/air-water-balls/?v=5",
     shelfCover: "10_game_assets/demo/air-water-balls.png?v=2",
     iframeTitle: "Air and water balls",
   },
