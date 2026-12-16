@@ -324,7 +324,7 @@ const DEMOS = [
     parent: "Pick one girl · run and jump · fire magic",
     blurb: "",
     kind: "play",
-    playPath: "play/girl-magic-run/?v=2",
+    playPath: "play/girl-magic-run/?v=3",
     shelfCover: "play/girl-magic-run/stills/cover.png?v=1",
     iframeTitle: "Girl magic run",
   },

@@ -282,11 +282,15 @@
     bob = 0;
   }
 
+  function groundMagicY(h) {
+    var mid = ENEMY_Y + ENEMY_H * 0.5;
+    return clamp(mid - h * 0.5, 12, FEET - h - 8);
+  }
+
   function spawnMagic(box) {
     var spec = MAGIC[girl.id];
     var x = facing > 0 ? box.x + box.w * 0.62 : box.x + box.w * 0.38 - spec.w;
-    var y = box.y + box.h * 0.22;
-    y = clamp(y, 12, FEET - spec.h - 20);
+    var y = grounded ? groundMagicY(spec.h) : clamp(box.y + box.h * 0.22, 12, FEET - spec.h - 20);
     var shot = {
       x: x,
       y: y,
@@ -329,7 +333,7 @@
   function overlaps(shot, blob) {
     var sx = blob.worldX - scroll;
     var padX = shot.w * 0.1;
-    var padY = shot.h * 0.12;
+    var padY = 0;
     return shot.x + padX < sx + blob.w &&
       shot.x + shot.w - padX > sx &&
       shot.y + padY < blob.y + blob.h &&
