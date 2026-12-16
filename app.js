@@ -316,6 +316,18 @@ const DEMOS = [
     shelfCover: "10_game_assets/demo/air-water-balls.png?v=2",
     iframeTitle: "Air and water balls",
   },
+  {
+    id: "girl-magic-run",
+    title: "Girl magic run",
+    kid: "Girl magic run",
+    cardLabel: "Girl magic run",
+    parent: "Pick one girl · run and jump · fire magic",
+    blurb: "",
+    kind: "play",
+    playPath: "play/girl-magic-run/?v=1",
+    shelfCover: "play/girl-magic-run/stills/cover.png?v=1",
+    iframeTitle: "Girl magic run",
+  },
 ];
 
 const DEMO_PICKER_ORDER = [
@@ -332,6 +344,7 @@ const DEMO_PICKER_ORDER = [
   "cat-kingdom-tactics",
   "water-city-adventure",
   "air-water-balls",
+  "girl-magic-run",
 ];
 
 const NOVELS = [
