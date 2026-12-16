@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Girl magic run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=1" />
+</head>
+<body>
+  <div id="app" data-phase="pick">
+    <header id="top">
+      <p id="eyebrow">Girl magic run</p>
+      <h1 id="place">Pick one</h1>
+      <p id="line">Tap a girl</p>
+    </header>
+    <figure id="stage">
+      <div id="frame">
+        <img
+          id="still-pick"
+          class="still"
+          alt="Five girls standing in a row on lined paper"
+          width="1920"
+          height="1080"
+          draggable="false"
+          decoding="async"
+          src="stills/pick-five.png?v=1"
+        />
+        <img
+          id="still-bg"
+          class="still"
+          alt="A notebook path under a cloudy sky"
+          width="1920"
+          height="1080"
+          draggable="false"
+          decoding="async"
+          src="stills/bg-side-scroll.png?v=1"
+        />
+        <img id="girl" class="actor" alt="" draggable="false" decoding="async" />
+        <img
+          id="enemy"
+          class="actor"
+          alt="Smiling friend"
+          width="200"
+          height="171"
+          draggable="false"
+          decoding="async"
+          src="sprites/enemy.png?v=1"
+        />
+        <div id="picks">
+          <button type="button" data-girl="xiaolian" aria-label="Xiaolian"></button>
+          <button type="button" data-girl="water-sister" aria-label="Water sister"></button>
+          <button type="button" data-girl="mermaid-queen" aria-label="Mermaid queen"></button>
+          <button type="button" data-girl="fairy-queen" aria-label="Fairy queen"></button>
+          <button type="button" data-girl="xiaoshui" aria-label="Xiaoshui"></button>
+        </div>
+      </div>
+    </figure>
+    <div id="dock">
+      <button type="button" id="again">Pick again</button>
+      <div id="controls">
+        <button type="button" id="btn-left" aria-label="Move left">Left</button>
+        <button type="button" id="btn-right" aria-label="Move right">Right</button>
+        <button type="button" id="btn-jump" aria-label="Jump">Jump</button>
+        <button type="button" id="btn-fire" aria-label="Fire magic">Magic</button>
+      </div>
+    </div>
+    <div id="cushion" aria-hidden="true"></div>
+  </div>
+  <p id="live" class="sr" aria-live="polite"></p>
+  <script src="js/game.js?v=1"></script>
+</body>
+</html>
