@@ -290,7 +290,7 @@
   function spawnMagic(box) {
     var spec = MAGIC[girl.id];
     var x = facing > 0 ? box.x + box.w * 0.62 : box.x + box.w * 0.38 - spec.w;
-    var y = grounded ? groundMagicY(spec.h) : clamp(box.y + box.h * 0.22, 12, FEET - spec.h - 20);
+    var y = groundMagicY(spec.h);
     var shot = {
       x: x,
       y: y,
