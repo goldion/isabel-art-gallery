@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
   <div id="app" data-phase="pick">
@@ -28,27 +28,29 @@
           decoding="async"
           src="stills/pick-five.png?v=1"
         />
-        <img
-          id="still-bg"
-          class="still"
-          alt="A notebook path under a cloudy sky"
-          width="1920"
-          height="1080"
-          draggable="false"
-          decoding="async"
-          src="stills/bg-side-scroll.png?v=1"
-        />
+        <div id="bg-scroll">
+          <img
+            id="bg-a"
+            class="bg-tile"
+            alt="A notebook path under a cloudy sky"
+            width="1920"
+            height="1080"
+            draggable="false"
+            decoding="async"
+            src="stills/bg-side-scroll-tile.png?v=2"
+          />
+          <img
+            id="bg-b"
+            class="bg-tile"
+            alt=""
+            width="1920"
+            height="1080"
+            draggable="false"
+            decoding="async"
+            src="stills/bg-side-scroll-tile.png?v=2"
+          />
+        </div>
         <img id="girl" class="actor" alt="" draggable="false" decoding="async" />
-        <img
-          id="enemy"
-          class="actor"
-          alt="Smiling friend"
-          width="200"
-          height="171"
-          draggable="false"
-          decoding="async"
-          src="sprites/enemy.png?v=1"
-        />
         <div id="picks">
           <button type="button" data-girl="xiaolian" aria-label="Xiaolian"></button>
           <button type="button" data-girl="water-sister" aria-label="Water sister"></button>
@@ -70,6 +72,6 @@
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=1"></script>
+  <script src="js/game.js?v=4"></script>
 </body>
 </html>

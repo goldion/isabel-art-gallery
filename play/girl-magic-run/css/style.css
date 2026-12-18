@@ -120,7 +120,28 @@ body {
 }
 
 #app[data-phase="pick"] #still-pick { display: block; }
-#app[data-phase="play"] #still-bg { display: block; }
+
+#bg-scroll {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#app[data-phase="play"] #bg-scroll { display: block; }
+
+.bg-tile {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: calc(100% + 2px);
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
 
 .actor {
   position: absolute;
@@ -138,6 +159,10 @@ body {
   transform: scaleX(-1);
   transform-origin: center center;
 }
+
+#girl { z-index: 5; }
+
+.blob { z-index: 3; }
 
 .shot { z-index: 4; }
 

@@ -112,3 +112,19 @@ Alpha corners transparent. No exact magenta `(255,0,255)`. Fringe checks in `_wo
 - `play-still` / `jump-still` are **examples** only; do not bake one girl as the only playable art.
 - Mirror cutouts when facing left is needed.
 - Labels / HP / UI: CSS, not painted into these PNGs.
+
+## Livelier play
+
+Held tip on the accepted pack. Accepted girl cutouts, `enemy.png`, `magic-shot.png`, `cover.png`, and `pick-five.png` stay as they are. New pictures are byte copies.
+
+The play field stays 1920×1080 and fits on the phone. `stills/bg-side-scroll-tile.png` is drawn twice side by side and the scroll wraps at 1920 px while she runs. Smiling teal blobs (`sprites/enemy.png`) come in from the right. Magic pops a blob with `sprites/blob-pop.png` and adds a sparkle. She jumps over a blob that gets close, and the Jump button still jumps.
+
+| Girl | Magic file | Motion |
+|------|------------|--------|
+| Xiaolian | `sprites/magic-xiaolian-star.png` | Gold star, flies straight |
+| Water sister | `sprites/magic-water-sister-puff.png` | Rainbow puff, floats in a wave |
+| Mermaid queen | `sprites/magic-mermaid-queen-bubble.png` | Blue bubble, bigger and slower |
+| Fairy queen | `sprites/magic-fairy-queen-sparkle.png` | Purple sparkle that splits into two |
+| Xiaoshui | `sprites/magic-xiaoshui-sparkle.png` | Round pink sparkle, byte copy of `magic-shot.png` |
+
+`sprites/blob-pop.png` is the pop. No guns, bullets, or blood. Labels stay in CSS.
