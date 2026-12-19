@@ -1,134 +1,240 @@
 /**
- * Dragon Ville Picnic — 2D hatch-and-shoo demo (Soft PASS art).
+ * Dragon Ville Picnic — hatch, mind-move, shoo, portal home.
+ * Pose crops are measured off the crayon sheets so labels and neighbors stay out.
  */
 const WORLD = { w: 1280, h: 720 };
 
-const ASSET_PATHS = {
-  backgrounds: {
-    park: "assets/backgrounds/picnic-tree.png",
-    hatch: "assets/backgrounds/snow-field.png",
-    socket: "assets/backgrounds/socket-space.png",
-    home: "assets/backgrounds/campsite.png",
-  },
-  walkers: {
-    princess: {
-      src: "assets/characters/undercover-princess.png",
-      cols: 4,
-      label: "Undercover princess",
-    },
-    purple: { src: "assets/characters/purple-fox-dragon.png", cols: 4, label: "Purple fox dragon" },
-    pink: { src: "assets/characters/pink-bunny-dragon.png", cols: 4, label: "Pink bunny dragon" },
-    yellow: { src: "assets/characters/yellow-lightning-dragon.png", cols: 4, label: "Yellow lightning dragon" },
-    blue: { src: "assets/characters/blue-princess-dragon.png", cols: 4, label: "Blue princess dragon" },
-  },
-  bird: { src: "assets/characters/bird.png", cols: 4 },
-  dragons: {
-    purple: { src: "assets/characters/purple-fox-dragon.png", cols: 4 },
-    pink: { src: "assets/characters/pink-bunny-dragon.png", cols: 4 },
-    yellow: { src: "assets/characters/yellow-lightning-dragon.png", cols: 4 },
-    blue: { src: "assets/characters/blue-princess-dragon.png", cols: 4 },
-  },
-  elements: {
-    egg: "assets/elements/dragon-egg.png",
-    picnic: "assets/elements/picnic.png",
-    gift: "assets/elements/gift.png",
-    cake: "assets/elements/cake.png",
-    fries: "assets/elements/fries.png",
-    tray: "assets/elements/tray.png",
-    portal: "assets/elements/portal.png",
-  },
-};
+const FEET = { hatch: 568, park: 640, socket: 662, home: 408 };
+
+function feetY(place = state.place) {
+  return FEET[place] || 640;
+}
 
 const PLACES = {
+  hatch: { name: "Hatch field", bg: "hatch" },
   park: { name: "Picnic tree park", bg: "park" },
-  hatch: { name: "Snow hatch field", bg: "hatch" },
   socket: { name: "Socket space", bg: "socket" },
   home: { name: "Campsite home", bg: "home" },
 };
+
+const CAST = {
+  princess: {
+    src: "assets/characters/undercover-princess.png",
+    label: "Princess",
+    h: 156,
+    stand: [0.205, 0.295, 0.115, 0.3],
+    sit: [0.345, 0.295, 0.155, 0.32],
+    wand: [0.505, 0.295, 0.145, 0.3],
+  },
+  purple: {
+    src: "assets/characters/purple-fox-dragon.png",
+    label: "Fox",
+    h: 124,
+    stand: [0.255, 0.23, 0.185, 0.44],
+    sit: [0.48, 0.27, 0.24, 0.4],
+  },
+  pink: {
+    src: "assets/characters/pink-bunny-dragon.png",
+    label: "Bunny",
+    h: 124,
+    stand: [0.3, 0.24, 0.18, 0.45],
+    sit: [0.72, 0.27, 0.24, 0.44],
+  },
+  yellow: {
+    src: "assets/characters/yellow-lightning-dragon.png",
+    label: "Lightning",
+    h: 124,
+    stand: [0.25, 0.21, 0.24, 0.46],
+    sit: [0.78, 0.25, 0.2, 0.43],
+  },
+  blue: {
+    src: "assets/characters/blue-princess-dragon.png",
+    label: "Blue princess",
+    h: 124,
+    stand: [0.18, 0.3, 0.13, 0.33],
+    sit: [0.545, 0.3, 0.11, 0.33],
+  },
+};
+
+const CAST_IDS = Object.keys(CAST);
+
+const BIRD_SRC = "assets/characters/bird.png";
+const BIRD_EMPTY = [0.6, 0.15, 0.16, 0.21];
+const BIRD_GIFT = [0.55, 0.5, 0.34, 0.3];
+
+const BACKGROUNDS = {
+  hatch: "assets/backgrounds/hatch-field.png",
+  park: "assets/backgrounds/picnic-tree.png",
+  socket: "assets/backgrounds/socket-space.png",
+  home: "assets/backgrounds/campsite.png",
+};
+
+const PROPS = {
+  egg: "assets/elements/dragon-egg.png",
+  picnic: "assets/elements/picnic.png",
+  gift: "assets/elements/gift.png",
+  cake: "assets/elements/cake.png",
+  fries: "assets/elements/fries.png",
+  tray: "assets/elements/tray.png",
+  portal: "assets/elements/portal.png",
+};
+
+const BLANKET = { x: 640, y: 655 };
+const PORTAL = { x: 1210, y: 640 };
 
 const stage = document.getElementById("stage");
 const ctx = stage.getContext("2d");
 const placeNameEl = document.getElementById("place-name");
 const crumbsEl = document.getElementById("crumbs");
-const promptEl = document.getElementById("prompt");
 const screenPickEl = document.getElementById("screen-pick");
 const rosterEl = document.getElementById("roster");
 const btnWalkEl = document.getElementById("btn-walk");
-const onboardingEl = document.getElementById("onboarding");
 const loadingEl = document.getElementById("loading");
 const finishEl = document.getElementById("finish");
+const finishLineEl = document.getElementById("finish-line");
 const restartBtn = document.getElementById("restart-btn");
 const touchEl = document.getElementById("touch");
 const stickEl = document.getElementById("stick");
 const stickKnobEl = document.getElementById("stick-knob");
 const actionBtn = document.getElementById("action-btn");
 const shooBtn = document.getElementById("shoo-btn");
+const swapBtn = document.getElementById("swap-btn");
 const goalWalkerEl = document.getElementById("goal-walker");
 const goalEggsEl = document.getElementById("goal-eggs");
 const goalFoodEl = document.getElementById("goal-food");
 const goalGiftEl = document.getElementById("goal-gift");
+const bannerEl = document.getElementById("banner");
+const hintEl = document.getElementById("hint");
 
-const keys = { w: false, a: false, s: false, d: false, e: false, f: false };
+const keys = { w: false, a: false, s: false, d: false };
 const analog = { x: 0, y: 0 };
 const sprites = {};
 const backgrounds = {};
+const imageCache = new Map();
 
-const CAST_IDS = Object.keys(ASSET_PATHS.walkers);
+let bannerT = 0;
 
-const state = {
-  phase: "cast",
-  castIndex: 0,
-  walkerId: null,
-  place: "park",
-  started: false,
-  won: false,
-  player: { x: 640, y: 520, facing: 1, h: 150 },
-  bird: { x: 980, y: 380, h: 72, shooTimer: 0 },
-  giftSafe: true,
-  portalOpen: false,
-  eggs: [
-    { id: "purple", x: 280, y: 420, hatched: false },
-    { id: "pink", x: 520, y: 460, hatched: false },
-    { id: "yellow", x: 760, y: 420, hatched: false },
-    { id: "blue", x: 1000, y: 460, hatched: false },
-  ],
-  dragons: [],
-  food: [
-    { id: "cake", x: 180, y: 500, onBlanket: false },
-    { id: "fries", x: 1050, y: 520, onBlanket: false },
-    { id: "tray", x: 920, y: 560, onBlanket: false },
-  ],
-  blanket: { x: 520, y: 560, w: 240, h: 120 },
-  gift: { x: 600, y: 500, h: 88 },
-  portal: { x: 1120, y: 360, h: 160, active: false },
-};
-
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(src));
-    img.src = src;
-  });
+function fresh() {
+  return {
+    phase: "cast",
+    castIndex: 0,
+    walkerId: null,
+    originId: null,
+    where: {},
+    place: "hatch",
+    won: false,
+    stoleOnce: false,
+    t: 0,
+    travelLock: 0,
+    moving: false,
+    carry: null,
+    player: { x: 110, y: 568, facing: 1 },
+    bird: { x: 660, y: 150, vx: 150, mode: "perch", hasGift: false, shoo: 0, calm: 0 },
+    eggs: [
+      { id: "purple", x: 266, markY: 371, rx: 78, ry: 100, hatched: false, born: 0 },
+      { id: "pink", x: 524, markY: 372, rx: 78, ry: 98, hatched: false, born: 0 },
+      { id: "yellow", x: 741, markY: 385, rx: 64, ry: 82, hatched: false, born: 0 },
+      { id: "blue", x: 894, markY: 392, rx: 58, ry: 74, hatched: false, born: 0 },
+    ],
+    food: [
+      { id: "gift", x: 860, y: 640, onBlanket: false, gift: true, homeX: 860, homeY: 640 },
+      { id: "cake", x: 990, y: 640, onBlanket: false, gift: false, homeX: 990, homeY: 640 },
+      { id: "fries", x: 1120, y: 640, onBlanket: false, gift: false, homeX: 1120, homeY: 640 },
+      { id: "tray", x: 1230, y: 640, onBlanket: false, gift: false, homeX: 1230, homeY: 640 },
+    ],
+  };
 }
 
-function chromaAndTrim(canvas) {
-  const cctx = canvas.getContext("2d");
-  const { width, height } = canvas;
-  const data = cctx.getImageData(0, 0, width, height);
-  const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) d[i + 3] = 0;
-  }
-  cctx.putImageData(data, 0, 0);
+let state = fresh();
 
-  let minX = width;
-  let minY = height;
+function loadImage(src) {
+  if (!imageCache.has(src)) {
+    imageCache.set(
+      src,
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error(src));
+        img.src = src;
+      })
+    );
+  }
+  return imageCache.get(src);
+}
+
+function floodClear(data, w, h) {
+  const seen = new Uint8Array(w * h);
+  const stack = new Int32Array(w * h);
+  let sp = 0;
+  const push = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x;
+    if (seen[i]) return;
+    seen[i] = 1;
+    stack[sp++] = i;
+  };
+  for (let x = 0; x < w; x++) {
+    push(x, 0);
+    push(x, h - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    push(0, y);
+    push(w - 1, y);
+  }
+  while (sp) {
+    const i = stack[--sp];
+    const p = i * 4;
+    const r = data[p];
+    const g = data[p + 1];
+    const b = data[p + 2];
+    const lum = (r + g + b) / 3;
+    if (Math.max(r, g, b) - Math.min(r, g, b) >= 28 || lum <= 130) continue;
+    data[p + 3] = 0;
+    const x = i % w;
+    const y = (i / w) | 0;
+    push(x + 1, y);
+    push(x - 1, y);
+    push(x, y + 1);
+    push(x, y - 1);
+  }
+}
+
+function cutSprite(img, box, liftLines) {
+  const [nx, ny, nw, nh] = box;
+  const sx = Math.floor(img.width * nx);
+  const sy = Math.floor(img.height * ny);
+  const sw = Math.max(1, Math.floor(img.width * nw));
+  const sh = Math.max(1, Math.floor(img.height * nh));
+  const c = document.createElement("canvas");
+  c.width = sw;
+  c.height = sh;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const image = g.getImageData(0, 0, sw, sh);
+  const d = image.data;
+  if (liftLines) {
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i];
+      const gch = d[i + 1];
+      const b = d[i + 2];
+      const lum = (r + gch + b) / 3;
+      if (Math.max(r, gch, b) - Math.min(r, gch, b) < 28 && lum < 222 && lum > 80) {
+        d[i] = 232;
+        d[i + 1] = 230;
+        d[i + 2] = 226;
+      }
+    }
+  }
+  floodClear(d, sw, sh);
+  g.putImageData(image, 0, 0);
+
+  let minX = sw;
+  let minY = sh;
   let maxX = 0;
   let maxY = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (d[(y * width + x) * 4 + 3] > 12) {
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
+      if (d[(y * sw + x) * 4 + 3] > 16) {
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -136,33 +242,12 @@ function chromaAndTrim(canvas) {
       }
     }
   }
-  if (maxX <= minX || maxY <= minY) return canvas;
+  if (maxX <= minX || maxY <= minY) return c;
   const out = document.createElement("canvas");
   out.width = maxX - minX + 1;
   out.height = maxY - minY + 1;
-  out.getContext("2d").drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  out.getContext("2d").drawImage(c, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
   return out;
-}
-
-function cutCell(img, cols, index) {
-  const cellW = img.width / cols;
-  const y0 = img.height * 0.08;
-  const cellH = img.height * 0.54;
-  const c = document.createElement("canvas");
-  c.width = Math.max(1, Math.floor(cellW));
-  c.height = Math.max(1, Math.floor(cellH));
-  const cctx = c.getContext("2d");
-  cctx.drawImage(img, cellW * index, y0, cellW, cellH, 0, 0, c.width, c.height);
-  cctx.clearRect(0, c.height * 0.88, c.width, c.height * 0.12);
-  return chromaAndTrim(c);
-}
-
-function cutProp(img) {
-  const c = document.createElement("canvas");
-  c.width = img.width;
-  c.height = img.height;
-  c.getContext("2d").drawImage(img, 0, 0);
-  return chromaAndTrim(c);
 }
 
 function dist(ax, ay, bx, by) {
@@ -173,114 +258,586 @@ function eggCount() {
   return state.eggs.filter((e) => e.hatched).length;
 }
 
+function plainFood() {
+  return state.food.filter((f) => !f.gift);
+}
+
+function giftItem() {
+  return state.food.find((f) => f.gift);
+}
+
 function foodOnBlanket() {
-  return state.food.filter((f) => f.onBlanket).length;
+  return plainFood().filter((f) => f.onBlanket).length;
+}
+
+function spotFor(id) {
+  if (!state.where[id]) {
+    const egg = state.eggs.find((e) => e.id === id);
+    state.where[id] = {
+      x: egg ? egg.x : state.player.x,
+      y: feetY(),
+    };
+  }
+  return state.where[id];
+}
+
+function followerIds() {
+  const ids = [];
+  if (state.originId && state.walkerId !== state.originId) ids.push(state.originId);
+  for (const egg of state.eggs) {
+    if (egg.hatched && egg.id !== state.walkerId && !ids.includes(egg.id)) ids.push(egg.id);
+  }
+  return ids;
+}
+
+function picnicReady() {
+  const gift = giftItem();
+  return eggCount() >= 4 && foodOnBlanket() >= 3 && gift.onBlanket && !state.bird.hasGift;
+}
+
+function banner(text) {
+  bannerEl.textContent = text;
+  bannerEl.hidden = false;
+  bannerT = 1.5;
+}
+
+function setHint(text) {
+  if (!text || state.phase !== "play") {
+    hintEl.hidden = true;
+    return;
+  }
+  hintEl.hidden = false;
+  if (hintEl.textContent !== text) hintEl.textContent = text;
 }
 
 function refreshGoals() {
   if (state.phase === "cast") {
-    const id = CAST_IDS[state.castIndex];
-    goalWalkerEl.textContent = `Walker: ${ASSET_PATHS.walkers[id].label}`;
+    goalWalkerEl.textContent = CAST[CAST_IDS[state.castIndex]].label;
     goalWalkerEl.classList.remove("done");
-    goalEggsEl.textContent = "Eggs — after pick";
-    goalFoodEl.textContent = "Food — after pick";
-    goalGiftEl.textContent = "Gift — after pick";
+    goalEggsEl.textContent = "Eggs 0/4";
+    goalFoodEl.textContent = "Food 0/3";
+    goalGiftEl.textContent = "Gift loose";
     goalEggsEl.classList.remove("done");
     goalFoodEl.classList.remove("done");
-    goalGiftEl.classList.remove("done");
+    goalGiftEl.classList.remove("done", "alert");
     return;
   }
-  const label = state.walkerId ? ASSET_PATHS.walkers[state.walkerId].label : "Walker";
-  goalWalkerEl.textContent = label;
-  goalWalkerEl.classList.add("done");
   const eggs = eggCount();
   const food = foodOnBlanket();
+  const gift = giftItem();
+  goalWalkerEl.textContent = CAST[state.walkerId].label;
+  goalWalkerEl.classList.add("done");
   goalEggsEl.textContent = `Eggs ${eggs}/4`;
   goalFoodEl.textContent = `Food ${food}/3`;
-  goalGiftEl.textContent = state.giftSafe ? "Gift safe" : "Bird has gift!";
   goalEggsEl.classList.toggle("done", eggs >= 4);
   goalFoodEl.classList.toggle("done", food >= 3);
-  goalGiftEl.classList.toggle("done", state.giftSafe);
+  goalGiftEl.classList.remove("done", "alert");
+  if (state.bird.hasGift) {
+    goalGiftEl.textContent = "Bird has gift!";
+    goalGiftEl.classList.add("alert");
+  } else if (gift.onBlanket) {
+    goalGiftEl.textContent = "Gift packed";
+    goalGiftEl.classList.add("done");
+  } else {
+    goalGiftEl.textContent = "Gift loose";
+  }
 }
 
-function checkPortalReady() {
-  const ready = eggCount() >= 4 && foodOnBlanket() >= 3 && state.giftSafe;
-  state.portalOpen = ready;
-  state.portal.active = ready && state.place === "park";
-  refreshCrumbAffordance();
-  return ready;
-}
-
-function refreshCrumbAffordance() {
+function refreshCrumbs() {
   crumbsEl.querySelectorAll("[data-place]").forEach((el) => {
     const place = el.dataset.place;
-    let locked = false;
-    if (place === "socket" && !state.portalOpen) locked = true;
-    if (place === "home" && !state.won) locked = true;
+    const locked = (place === "socket" && !picnicReady() && state.place !== "socket" && state.place !== "home") || (place === "home" && !state.won);
     el.classList.toggle("locked", locked);
-    el.setAttribute("aria-disabled", locked ? "true" : "false");
+    el.setAttribute("aria-current", el.dataset.place === state.place ? "true" : "false");
   });
 }
 
-function setPrompt(text) {
-  if (text) {
-    promptEl.textContent = text;
-    promptEl.hidden = false;
-  } else {
-    promptEl.hidden = true;
+function currentHint() {
+  const gift = giftItem();
+  if (state.place === "hatch") {
+    return eggCount() < 4 ? "Walk right, into each egg on the hill." : "The park is to the right.";
   }
+  if (state.place === "park") {
+    if (eggCount() < 4) return "The eggs are to the left.";
+    if (state.bird.hasGift || state.bird.mode === "dive" || state.bird.mode === "flee") {
+      return "Space or F — shoo the bird!";
+    }
+    if (state.carry) return "Carry it onto the blanket.";
+    if (foodOnBlanket() < 3 || !gift.onBlanket) return "E or Space lifts food. Mind-move it to the blanket.";
+    if (picnicReady()) return "Walk into the portal.";
+    return "Fetch the gift.";
+  }
+  if (state.place === "socket") return "Walk into the rainbow door.";
+  return "";
 }
 
-function setPlace(id) {
-  if (!PLACES[id] || state.won) return;
+function enterPlace(id, x, y, facing) {
   state.place = id;
-  placeNameEl.textContent = PLACES[id].name;
-  [...crumbsEl.querySelectorAll("span")].forEach((el) => {
-    el.setAttribute("aria-current", el.dataset.place === id ? "true" : "false");
+  state.player.x = x;
+  state.player.y = feetY(id);
+  state.player.facing = facing;
+  state.travelLock = 0.55;
+  followerIds().forEach((id, i) => {
+    const spot = spotFor(id);
+    spot.x = Math.max(72, Math.min(WORLD.w - 72, x - facing * (88 + i * 76)));
+    spot.y = feetY();
   });
-  if (id === "park") {
-    state.player.x = 640;
-    state.player.y = 520;
-  } else if (id === "hatch") {
-    state.player.x = 640;
-    state.player.y = 540;
-  } else if (id === "socket") {
-    state.player.x = 200;
-    state.player.y = 520;
-  } else if (id === "home") {
-    state.player.x = 640;
-    state.player.y = 520;
+  placeNameEl.textContent = PLACES[id].name;
+  if (id === "home") {
     state.won = true;
+    state.phase = "end";
+    state.moving = false;
+    state.carry = null;
+    finishLineEl.textContent = state.stoleOnce
+      ? "The bird flew off with the gift once. You brought it back. No theft!"
+      : "Eggs hatched. Picnic packed. Everyone sits. No theft!";
     finishEl.hidden = false;
+    hintEl.hidden = true;
   }
-  setPrompt(null);
-  refreshCrumbAffordance();
+  refreshCrumbs();
 }
 
 function tryTravel() {
-  const { x } = state.player;
-  if (state.place === "park") {
-    if (x < 80) {
-      setPlace("hatch");
-      return;
-    }
-    if (x > WORLD.w - 80) {
-      if (state.portalOpen) setPlace("socket");
-      else setPrompt("Hatch, food, and gift first!");
-      return;
-    }
-  }
-  if (state.place === "hatch" && x < 80) {
-    setPlace("park");
+  if (state.travelLock > 0) return;
+  const { x, y } = state.player;
+  if (state.place === "hatch" && x > WORLD.w - 70) {
+    enterPlace("park", 420, y, 1);
     return;
   }
-  if (state.place === "socket" && x > WORLD.w - 80) {
-    setPlace("home");
+  if (state.place === "park" && x < 70) {
+    enterPlace("hatch", 980, y, -1);
+    return;
+  }
+  if (state.place === "park" && picnicReady() && dist(x, y, PORTAL.x, PORTAL.y) < 90) {
+    enterPlace("socket", 1020, 600, -1);
+    banner("Socket space");
+    return;
+  }
+  if (state.place === "socket" && x < 300) enterPlace("home", 640, 400, 1);
+}
+
+function hatchEgg(egg) {
+  if (!egg || egg.hatched) return;
+  egg.hatched = true;
+  egg.born = state.t;
+  if (egg.id !== state.walkerId) state.where[egg.id] = { x: egg.x, y: feetY() };
+  banner(egg.id === state.walkerId ? "That's you!" : `${CAST[egg.id].label}!`);
+  if (eggCount() === 4) state.bird.calm = 2.2;
+  refreshGoals();
+}
+
+function nearestEgg(maxDx) {
+  let best = null;
+  let bestD = maxDx;
+  for (const egg of state.eggs) {
+    if (egg.hatched) continue;
+    const d = Math.abs(state.player.x - egg.x);
+    if (d < bestD) {
+      bestD = d;
+      best = egg;
+    }
+  }
+  return best;
+}
+
+function placeFood(item) {
+  const slots = {
+    cake: { x: 580, y: 600 },
+    fries: { x: 710, y: 615 },
+    tray: { x: 640, y: 640 },
+    gift: { x: 640, y: 540 },
+  };
+  const slot = slots[item.id];
+  item.x = slot.x;
+  item.y = slot.y;
+  item.onBlanket = true;
+  state.carry = null;
+  if (picnicReady()) banner("PICNIC!");
+  else banner(item.gift ? "Gift!" : "Mind move!");
+  refreshGoals();
+}
+
+function act() {
+  if (state.phase !== "play") return;
+  if (state.place === "hatch") {
+    const egg = nearestEgg(120);
+    if (egg) {
+      hatchEgg(egg);
+      return;
+    }
+  }
+  if (state.place !== "park") return;
+  if (state.carry) {
+    if (dist(state.player.x, state.player.y, BLANKET.x, BLANKET.y) < 170) placeFood(state.carry);
+    else {
+      state.carry.x = state.player.x + state.player.facing * 36;
+      state.carry.y = feetY();
+      state.carry.onBlanket = false;
+      state.carry = null;
+      banner("Set down.");
+    }
+    return;
+  }
+  let best = null;
+  let bestD = 100;
+  for (const item of state.food) {
+    if (item.onBlanket) continue;
+    if (item.gift && state.bird.hasGift) continue;
+    const d = dist(state.player.x, state.player.y, item.x, item.y);
+    if (d < bestD) {
+      bestD = d;
+      best = item;
+    }
+  }
+  if (!best) return;
+  best.onBlanket = false;
+  state.carry = best;
+  banner("Mind move!");
+}
+
+function nearBird() {
+  return state.place === "park" && Math.abs(state.player.x - state.bird.x) < 230;
+}
+
+function birdThreatNear() {
+  return nearBird() && (state.bird.mode === "dive" || state.bird.mode === "flee" || state.bird.hasGift);
+}
+
+function onAction() {
+  if (birdThreatNear()) shooBird();
+  else act();
+}
+
+function shooBird() {
+  if (state.phase !== "play" || state.place !== "park") return;
+  const bird = state.bird;
+  if (!nearBird()) return;
+  const gift = giftItem();
+  if (bird.hasGift && gift) {
+    gift.x = Math.max(120, Math.min(1160, bird.x));
+    gift.y = feetY();
+    gift.onBlanket = false;
+    bird.hasGift = false;
+    banner("No theft!");
+  } else {
+    banner("Shoo!");
+  }
+  bird.mode = "fly";
+  bird.vx = bird.x < state.player.x ? -280 : 280;
+  bird.y = 170;
+  bird.shoo = 1.5;
+  refreshGoals();
+}
+
+function swapWalker() {
+  if (state.phase !== "play" || !state.originId) return;
+  const order = [state.originId];
+  for (const egg of state.eggs) {
+    if (egg.hatched && egg.id !== state.originId) order.push(egg.id);
+  }
+  if (order.length < 2) return;
+  const next = order[(order.indexOf(state.walkerId) + 1) % order.length];
+  state.where[state.walkerId] = { x: state.player.x, y: state.player.y };
+  const spot = spotFor(next);
+  state.player.x = spot.x;
+  state.player.y = spot.y;
+  delete state.where[next];
+  state.walkerId = next;
+  banner(CAST[next].label);
+  refreshGoals();
+}
+
+function updateBird(dt) {
+  if (state.place !== "park" || state.phase !== "play") return;
+  const bird = state.bird;
+  const gift = giftItem();
+  if (eggCount() < 4) {
+    bird.mode = "perch";
+    bird.x += (660 - bird.x) * Math.min(1, dt * 2);
+    bird.y += (150 - bird.y) * Math.min(1, dt * 2);
+    return;
+  }
+  if (bird.mode === "perch") {
+    bird.mode = "fly";
+    bird.calm = Math.max(bird.calm, 1.4);
+  }
+  if (bird.shoo > 0) bird.shoo -= dt;
+  if (bird.mode === "fly") {
+    bird.x += bird.vx * dt;
+    bird.y = 170 + Math.sin(state.t * 3) * 18;
+    if (bird.x < 90 || bird.x > 1190) bird.vx *= -1;
+    if (bird.calm > 0) bird.calm -= dt;
+    const carried = state.carry && state.carry.gift;
+    const canSteal = gift && !carried && !state.stoleOnce && bird.shoo <= 0 && bird.calm <= 0 && !bird.hasGift;
+    if (canSteal && Math.abs(bird.x - gift.x) < 54) bird.mode = "dive";
+  } else if (bird.mode === "dive" && gift) {
+    bird.x += (gift.x - bird.x) * Math.min(1, dt * 4.2);
+    bird.y += (gift.y - 36 - bird.y) * Math.min(1, dt * 4.2);
+    if (state.carry === gift) {
+      bird.mode = "fly";
+      bird.y = 180;
+    } else if (dist(bird.x, bird.y, gift.x, gift.y - 20) < 42) {
+      bird.hasGift = true;
+      gift.onBlanket = false;
+      bird.mode = "flee";
+      bird.vx = bird.x < WORLD.w / 2 ? -300 : 300;
+      banner("Gift!");
+      refreshGoals();
+    }
+  } else if (bird.mode === "flee") {
+    bird.x += bird.vx * dt;
+    bird.y += (250 - bird.y) * Math.min(1, dt * 3);
+    if (gift && bird.hasGift) {
+      gift.x = bird.x;
+      gift.y = bird.y + 46;
+    }
+    if (bird.x < -50 || bird.x > WORLD.w + 50) {
+      state.stoleOnce = true;
+      bird.hasGift = false;
+      if (gift) {
+        gift.x = bird.vx < 0 ? 140 : 1140;
+        gift.y = feetY();
+        gift.onBlanket = false;
+      }
+      bird.mode = "fly";
+      bird.x = bird.vx < 0 ? 1080 : 180;
+      bird.y = 180;
+      bird.vx = bird.x > 640 ? -160 : 160;
+      banner("Fetch the gift!");
+      refreshGoals();
+    }
   }
 }
 
-function syncPickScreen() {
-  screenPickEl.classList.toggle("hidden", state.phase !== "cast");
+function updatePals(dt) {
+  const ground = feetY();
+  followerIds().forEach((id, i) => {
+    const spot = spotFor(id);
+    const tx = Math.max(72, Math.min(WORLD.w - 72, state.player.x - state.player.facing * (88 + i * 76)));
+    const k = Math.min(1, dt * 6);
+    spot.x += (tx - spot.x) * k;
+    spot.y = ground;
+  });
+}
+
+function updateCarry() {
+  if (!state.carry) return;
+  const lift = 118 + Math.sin(state.t * 6) * 6;
+  state.carry.x = state.player.x + state.player.facing * 8;
+  state.carry.y = state.player.y - lift;
+}
+
+function updatePlayer(dt) {
+  if (state.phase !== "play") return;
+  let mx = 0;
+  if (keys.a) mx -= 1;
+  if (keys.d) mx += 1;
+  mx += analog.x;
+  mx = Math.max(-1, Math.min(1, mx));
+  state.moving = Math.abs(mx) > 0.08;
+  if (state.moving) {
+    state.player.x += mx * 270 * dt;
+    if (mx > 0.12) state.player.facing = 1;
+    if (mx < -0.12) state.player.facing = -1;
+  }
+  state.player.x = Math.max(48, Math.min(WORLD.w - 48, state.player.x));
+  state.player.y = feetY();
+  if (state.place === "hatch") {
+    const egg = nearestEgg(62);
+    if (egg) hatchEgg(egg);
+  }
+  tryTravel();
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  stage.width = Math.floor(window.innerWidth * dpr);
+  stage.height = Math.floor(window.innerHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function view() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const scale = Math.max(vw / WORLD.w, vh / WORLD.h);
+  const dw = WORLD.w * scale;
+  const dh = WORLD.h * scale;
+  return { ox: (vw - dw) / 2, oy: (vh - dh) / 2, scale };
+}
+
+function worldToScreen(wx, wy) {
+  const v = view();
+  return { x: v.ox + wx * v.scale, y: v.oy + wy * v.scale, scale: v.scale };
+}
+
+function drawBackground() {
+  const bg = backgrounds[PLACES[state.place].bg];
+  if (!bg) return;
+  const v = view();
+  ctx.drawImage(bg, v.ox, v.oy, WORLD.w * v.scale, WORLD.h * v.scale);
+}
+
+function drawSprite(canvas, x, y, height, flip = false) {
+  if (!canvas) return;
+  const w = height * (canvas.width / canvas.height);
+  ctx.save();
+  ctx.translate(x, y);
+  if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(canvas, -w / 2, -height, w, height);
+  ctx.restore();
+}
+
+function drawShadow(wx, wy, radius) {
+  const p = worldToScreen(wx, wy);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.scale(1, 0.38);
+  ctx.fillStyle = "rgba(42, 34, 28, 0.2)";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, radius * p.scale, radius * p.scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawActor(canvas, wx, wy, height, flip = false) {
+  const bob = state.moving ? Math.sin(state.t * 12 + wx * 0.01) * 5 : 0;
+  drawShadow(wx, wy, height * 0.28);
+  const p = worldToScreen(wx, wy - bob);
+  drawSprite(canvas, p.x, p.y, height * p.scale, flip);
+}
+
+function walkerSprite() {
+  if (state.walkerId === "princess" && state.carry) return sprites.wand;
+  return sprites[`stand-${state.walkerId}`];
+}
+
+function renderPlay() {
+  drawBackground();
+  if (state.phase === "cast") return;
+
+  const queue = [];
+  const add = (y, fn) => queue.push({ y, fn });
+
+  if (state.place === "park") {
+      add(BLANKET.y - 40, () => {
+      const p = worldToScreen(BLANKET.x, BLANKET.y);
+      drawSprite(sprites.picnic, p.x, p.y, 170 * p.scale, false);
+    });
+    if (picnicReady()) {
+      const pulse = 1 + Math.sin(state.t * 4) * 0.04;
+      add(PORTAL.y, () => {
+        drawShadow(PORTAL.x, PORTAL.y, 50);
+        const p = worldToScreen(PORTAL.x, PORTAL.y);
+        drawSprite(sprites.portal, p.x, p.y, 210 * pulse * p.scale, false);
+      });
+    }
+    for (const item of state.food) {
+      if (item === state.carry) continue;
+      if (item.gift && state.bird.hasGift) continue;
+      const bob = item.onBlanket || state.carry === item ? 0 : Math.sin(state.t * 2.4 + item.x) * 4;
+      add(item.y, () => {
+        drawShadow(item.x, item.y, item.gift ? 22 : 18);
+        const p = worldToScreen(item.x, item.y - bob);
+        drawSprite(sprites[item.id], p.x, p.y, (item.gift ? 78 : 70) * p.scale, false);
+      });
+    }
+    add(state.bird.y + 70, () => {
+      const spr = state.bird.hasGift ? sprites.birdGift : sprites.bird;
+      const flip = state.bird.vx > 0;
+      drawShadow(state.bird.x, feetY(), state.bird.hasGift ? 34 : 18);
+      if (state.bird.hasGift || state.bird.mode === "dive" || state.bird.mode === "flee") {
+        const mark = worldToScreen(state.bird.x, feetY());
+        ctx.save();
+        ctx.strokeStyle = "rgba(212, 91, 122, 0.9)";
+        ctx.lineWidth = 3 * mark.scale;
+        ctx.beginPath();
+        ctx.ellipse(mark.x, mark.y, 28 * mark.scale, 10 * mark.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const p = worldToScreen(state.bird.x, state.bird.y + 70);
+      drawSprite(spr, p.x, p.y, 96 * p.scale, flip);
+    });
+  }
+
+  if (state.place === "hatch") {
+    for (const egg of state.eggs) {
+      if (egg.hatched) continue;
+      add(egg.markY, () => {
+        const p = worldToScreen(egg.x, egg.markY);
+        const pulse = 1 + Math.sin(state.t * 4 + egg.x) * 0.05;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.strokeStyle = "rgba(212, 91, 122, 0.9)";
+        ctx.lineWidth = 3 * p.scale;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, egg.rx * pulse * p.scale, egg.ry * pulse * p.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }
+
+  if (state.place !== "home") {
+    for (const id of followerIds()) {
+      const spot = state.where[id];
+      const egg = state.eggs.find((e) => e.id === id);
+      const age = egg ? state.t - egg.born : 1;
+      const pop = age < 0.35 ? 0.3 + 0.7 * (age / 0.35) : 1;
+      add(spot.y, () => drawActor(sprites[`stand-${id}`], spot.x, spot.y, CAST[id].h * pop, state.player.facing < 0));
+    }
+    add(state.player.y, () => {
+      drawActor(walkerSprite(), state.player.x, state.player.y, CAST[state.walkerId].h, state.player.facing < 0);
+    });
+  }
+
+  queue.sort((a, b) => a.y - b.y);
+  for (const item of queue) item.fn();
+
+  if (state.carry && state.place !== "home") {
+    const p = worldToScreen(state.carry.x, state.carry.y);
+    drawSprite(sprites[state.carry.id], p.x, p.y, (state.carry.gift ? 78 : 70) * p.scale, false);
+  }
+}
+
+function renderEnd() {
+  backgrounds.home && drawBackground();
+  const ids = [state.originId];
+  for (const egg of state.eggs) {
+    if (egg.hatched && egg.id !== state.originId) ids.push(egg.id);
+  }
+  const seats = [140, 250, 360, 470, 580];
+  ids.forEach((id, i) => {
+    drawActor(sprites[`sit-${id}`], seats[i] || 140 + i * 110, 388, 112, false);
+  });
+}
+
+function render() {
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  if (state.phase === "end") renderEnd();
+  else renderPlay();
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  state.t += dt;
+  if (state.travelLock > 0) state.travelLock -= dt;
+  if (bannerT > 0) {
+    bannerT -= dt;
+    if (bannerT <= 0) bannerEl.hidden = true;
+  }
+  if (state.phase === "play") {
+    updatePlayer(dt);
+    updatePals(dt);
+    updateCarry();
+    updateBird(dt);
+    setHint(currentHint());
+    refreshCrumbs();
+  }
+  render();
+  requestAnimationFrame(frame);
 }
 
 function refreshRoster() {
@@ -293,17 +850,16 @@ function refreshRoster() {
 function buildRoster() {
   rosterEl.replaceChildren();
   CAST_IDS.forEach((id) => {
-    const spec = ASSET_PATHS.walkers[id];
     const b = document.createElement("button");
     b.type = "button";
     b.className = "card";
     b.dataset.id = id;
     const img = document.createElement("img");
-    img.src = sprites[`walker-${id}`].toDataURL();
+    img.src = sprites[`stand-${id}`].toDataURL();
     img.alt = "";
     const name = document.createElement("span");
     name.className = "who";
-    name.textContent = spec.label;
+    name.textContent = CAST[id].label;
     b.append(img, name);
     b.addEventListener("click", () => {
       if (state.phase !== "cast") return;
@@ -318,277 +874,32 @@ function buildRoster() {
 
 function confirmWalker() {
   if (state.phase !== "cast") return;
-  state.walkerId = CAST_IDS[state.castIndex];
+  state.originId = CAST_IDS[state.castIndex];
+  state.walkerId = state.originId;
+  state.where = {};
   state.phase = "play";
-  state.started = true;
-  onboardingEl.hidden = true;
-  syncPickScreen();
+  screenPickEl.classList.add("hidden");
+  enterPlace("hatch", 110, 568, 1);
   refreshGoals();
-  setPrompt("Hatch the eggs — mind-move food — keep the gift safe!");
-}
-
-function hatchNearestEgg() {
-  if (state.phase !== "play") return;
-  if (state.place !== "hatch") return;
-  let best = null;
-  let bestD = 9999;
-  for (const egg of state.eggs) {
-    if (egg.hatched) continue;
-    const d = dist(state.player.x, state.player.y, egg.x, egg.y);
-    if (d < bestD) {
-      bestD = d;
-      best = egg;
-    }
-  }
-  if (!best || bestD > 120) return;
-  best.hatched = true;
-  if (best.id !== state.walkerId) {
-    state.dragons.push({
-      kind: best.id,
-      x: best.x,
-      y: best.y - 20,
-      h: 110,
-    });
-  }
-  refreshGoals();
-  checkPortalReady();
-}
-
-function mindMoveFood(dt) {
-  if (state.place !== "park") return;
-  const blanket = state.blanket;
-  const bx = blanket.x + blanket.w / 2;
-  const by = blanket.y + blanket.h / 2;
-  for (const item of state.food) {
-    if (item.onBlanket) continue;
-    const d = dist(state.player.x, state.player.y, item.x, item.y);
-    if (d > 130) continue;
-    const pull = 220 * dt;
-    item.x += ((bx - item.x) / Math.max(d, 1)) * pull;
-    item.y += ((by - item.y) / Math.max(d, 1)) * pull;
-    if (dist(item.x, item.y, bx, by) < 70) {
-      item.onBlanket = true;
-      item.x = bx + (Math.random() - 0.5) * 40;
-      item.y = by + (Math.random() - 0.5) * 20;
-      refreshGoals();
-      checkPortalReady();
-    }
-  }
-}
-
-function updateBird(dt) {
-  if (state.place !== "park" || state.won) return;
-  if (state.bird.shooTimer > 0) {
-    state.bird.shooTimer -= dt;
-    state.bird.x += 180 * dt;
-    if (state.bird.x > WORLD.w + 40) state.bird.x = WORLD.w + 40;
-    return;
-  }
-  const gx = state.gift.x;
-  const gy = state.gift.y - state.gift.h / 2;
-  const d = dist(state.bird.x, state.bird.y, gx, gy);
-  const speed = 85;
-  state.bird.x += ((gx - state.bird.x) / Math.max(d, 1)) * speed * dt;
-  state.bird.y += ((gy - state.bird.y) / Math.max(d, 1)) * speed * dt;
-  if (d < 36) {
-    state.giftSafe = false;
-    refreshGoals();
-    checkPortalReady();
-    setPrompt("F — shoo the bird! No theft!");
-  }
-}
-
-function shooBird() {
-  if (state.place !== "park") return;
-  const d = dist(state.player.x, state.player.y, state.bird.x, state.bird.y);
-  if (d > 200 && state.giftSafe) return;
-  state.bird.shooTimer = 2.4;
-  state.bird.x = Math.min(state.bird.x + 20, WORLD.w - 40);
-  if (!state.giftSafe) {
-    state.giftSafe = true;
-    refreshGoals();
-    checkPortalReady();
-    setPrompt(null);
-  }
-}
-
-function currentWalkerSprite() {
-  const id = state.phase === "cast" ? CAST_IDS[state.castIndex] : state.walkerId;
-  return sprites[`walker-${id}`];
-}
-
-function updatePlayer(dt) {
-  if (state.phase === "cast" || state.won) return;
-  let mx = 0;
-  let my = 0;
-  if (keys.w) my -= 1;
-  if (keys.s) my += 1;
-  if (keys.a) mx -= 1;
-  if (keys.d) mx += 1;
-  mx += analog.x;
-  my += analog.y;
-  const len = Math.hypot(mx, my);
-  if (len > 0.05) {
-    if (!state.started) {
-      state.started = true;
-      onboardingEl.hidden = true;
-    }
-    const speed = 280;
-    state.player.x += (mx / len) * speed * dt;
-    state.player.y += (my / len) * speed * dt;
-    if (mx > 0.1) state.player.facing = 1;
-    if (mx < -0.1) state.player.facing = -1;
-  }
-  state.player.x = Math.max(60, Math.min(WORLD.w - 60, state.player.x));
-  state.player.y = Math.max(280, Math.min(WORLD.h - 40, state.player.y));
-  tryTravel();
-}
-
-function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  stage.width = Math.floor(window.innerWidth * dpr);
-  stage.height = Math.floor(window.innerHeight * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-function drawBackground() {
-  const bg = backgrounds[PLACES[state.place].bg];
-  if (!bg) return;
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const scale = Math.max(vw / WORLD.w, vh / WORLD.h);
-  const dw = WORLD.w * scale;
-  const dh = WORLD.h * scale;
-  const ox = (vw - dw) / 2;
-  const oy = (vh - dh) / 2;
-  ctx.drawImage(bg, ox, oy, dw, dh);
-}
-
-function worldToScreen(wx, wy) {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const scale = Math.max(vw / WORLD.w, vh / WORLD.h);
-  const dw = WORLD.w * scale;
-  const dh = WORLD.h * scale;
-  const ox = (vw - dw) / 2;
-  const oy = (vh - dh) / 2;
-  return { x: ox + wx * scale, y: oy + wy * scale, scale };
-}
-
-function drawWorldSprite(canvas, wx, wy, height, flip = false) {
-  const p = worldToScreen(wx, wy);
-  drawSprite(canvas, p.x, p.y, height * p.scale, flip);
-}
-
-function render() {
-  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
-  drawBackground();
-
-  if (state.place === "park") {
-    drawWorldSprite(sprites.picnic, state.blanket.x + state.blanket.w / 2, state.blanket.y, 130);
-    drawWorldSprite(sprites.gift, state.gift.x, state.gift.y, state.gift.h);
-    for (const item of state.food) {
-      drawWorldSprite(sprites[item.id], item.x, item.y, 72);
-    }
-    if (state.portal.active) {
-      drawWorldSprite(sprites.portal, state.portal.x, state.portal.y, state.portal.h);
-    } else {
-      ctx.save();
-      const p = worldToScreen(state.portal.x, state.portal.y);
-      ctx.globalAlpha = 0.45;
-      drawSprite(sprites.portal, p.x, p.y, state.portal.h * p.scale);
-      ctx.restore();
-    }
-    drawWorldSprite(sprites.bird, state.bird.x, state.bird.y, state.bird.h);
-  }
-
-  if (state.place === "hatch") {
-    for (const egg of state.eggs) {
-      if (!egg.hatched) drawWorldSprite(sprites.egg, egg.x, egg.y, 80);
-    }
-  }
-
-  for (const d of state.dragons) {
-    drawWorldSprite(sprites[`dragon-${d.kind}`], d.x, d.y, d.h);
-  }
-
-  if (state.phase === "play") {
-    drawWorldSprite(
-      currentWalkerSprite(),
-      state.player.x,
-      state.player.y,
-      state.player.h,
-      state.player.facing < 0
-    );
-  }
-}
-
-function drawSprite(canvas, x, y, height, flip = false) {
-  if (!canvas) return;
-  const w = height * (canvas.width / canvas.height);
-  ctx.save();
-  ctx.translate(x, y);
-  if (flip) {
-    ctx.scale(-1, 1);
-    ctx.drawImage(canvas, -w / 2, -height, w, height);
-  } else {
-    ctx.drawImage(canvas, -w / 2, -height, w, height);
-  }
-  ctx.restore();
-}
-
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
-  if (!state.won && state.phase === "play") {
-    updatePlayer(dt);
-    updateBird(dt);
-    if (keys.e) mindMoveFood(dt);
-    if (keys.f) shooBird();
-  }
-  render();
-  requestAnimationFrame(frame);
+  setHint(currentHint());
 }
 
 function resetGame() {
-  state.phase = "cast";
-  state.castIndex = 0;
-  state.walkerId = null;
-  state.won = false;
-  state.started = false;
-  state.place = "park";
-  state.player.x = 640;
-  state.player.y = 520;
-  state.bird.x = 980;
-  state.bird.y = 380;
-  state.bird.shooTimer = 0;
-  state.giftSafe = true;
-  state.portalOpen = false;
-  state.portal.active = false;
-  state.eggs.forEach((e) => {
-    e.hatched = false;
-  });
-  state.dragons = [];
-  state.food.forEach((f) => {
-    f.onBlanket = false;
-    if (f.id === "cake") {
-      f.x = 180;
-      f.y = 500;
-    } else if (f.id === "fries") {
-      f.x = 1050;
-      f.y = 520;
-    } else {
-      f.x = 920;
-      f.y = 560;
-    }
-  });
+  state = fresh();
   finishEl.hidden = true;
-  onboardingEl.hidden = true;
-  setPlace("park");
+  bannerEl.hidden = true;
+  hintEl.hidden = true;
+  screenPickEl.classList.remove("hidden");
+  placeNameEl.textContent = PLACES.hatch.name;
   refreshGoals();
   refreshRoster();
-  syncPickScreen();
+  refreshCrumbs();
+}
+
+function stepCast(dir) {
+  state.castIndex = (state.castIndex + dir + CAST_IDS.length) % CAST_IDS.length;
+  refreshGoals();
+  refreshRoster();
 }
 
 async function boot() {
@@ -596,58 +907,67 @@ async function boot() {
   window.addEventListener("resize", resize);
 
   const bgEntries = await Promise.all(
-    Object.entries(ASSET_PATHS.backgrounds).map(async ([key, src]) => {
-      const img = await loadImage(src);
-      return [key, img];
-    })
+    Object.entries(BACKGROUNDS).map(async ([key, src]) => [key, await loadImage(src)])
   );
-  bgEntries.forEach(([k, img]) => {
-    backgrounds[k] = img;
+  bgEntries.forEach(([key, img]) => {
+    backgrounds[key] = img;
   });
 
-  for (const [id, spec] of Object.entries(ASSET_PATHS.walkers)) {
-    const img = await loadImage(spec.src);
-    sprites[`walker-${id}`] = cutCell(img, spec.cols, 1);
-  }
+  await Promise.all(
+    CAST_IDS.map(async (id) => {
+      const spec = CAST[id];
+      const img = await loadImage(spec.src);
+      sprites[`stand-${id}`] = cutSprite(img, spec.stand, false);
+      sprites[`sit-${id}`] = cutSprite(img, spec.sit, false);
+      if (spec.wand) sprites.wand = cutSprite(img, spec.wand, false);
+    })
+  );
 
-  const birdImg = await loadImage(ASSET_PATHS.bird.src);
-  sprites.bird = cutCell(birdImg, ASSET_PATHS.bird.cols, 0);
+  const birdImg = await loadImage(BIRD_SRC);
+  sprites.bird = cutSprite(birdImg, BIRD_EMPTY, true);
+  sprites.birdGift = cutSprite(birdImg, BIRD_GIFT, true);
 
-  for (const [kind, spec] of Object.entries(ASSET_PATHS.dragons)) {
-    const img = await loadImage(spec.src);
-    sprites[`dragon-${kind}`] = cutCell(img, spec.cols, 0);
-  }
-
-  for (const [id, src] of Object.entries(ASSET_PATHS.elements)) {
-    const img = await loadImage(src);
-    sprites[id] = cutProp(img);
-  }
+  await Promise.all(
+    Object.entries(PROPS).map(async ([id, src]) => {
+      sprites[id] = cutSprite(await loadImage(src), [0, 0, 1, 1], false);
+    })
+  );
 
   buildRoster();
-
   loadingEl.hidden = true;
-  onboardingEl.hidden = true;
-  if ("ontouchstart" in window) touchEl.hidden = false;
+  screenPickEl.classList.remove("hidden");
+  if (window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) {
+    touchEl.hidden = false;
+  }
+  placeNameEl.textContent = PLACES.hatch.name;
   refreshGoals();
-  syncPickScreen();
-  setPlace("park");
+  refreshCrumbs();
   requestAnimationFrame(frame);
 }
 
-btnWalkEl.addEventListener("click", () => confirmWalker());
+btnWalkEl.addEventListener("click", confirmWalker);
+restartBtn.addEventListener("click", resetGame);
 
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(k) || e.code === "Space") {
+    e.preventDefault();
+  }
+  if (state.phase === "cast") {
+    if (k === "arrowright" || k === "d") stepCast(1);
+    if (k === "arrowleft" || k === "a") stepCast(-1);
+    if ((k === "enter" || e.code === "Space" || k === "e") && !e.repeat) confirmWalker();
+    return;
+  }
   if (k === "w" || e.key === "ArrowUp") keys.w = true;
   if (k === "s" || e.key === "ArrowDown") keys.s = true;
   if (k === "a" || e.key === "ArrowLeft") keys.a = true;
   if (k === "d" || e.key === "ArrowRight") keys.d = true;
-  if (k === "e") keys.e = true;
-  if (k === "f") keys.f = true;
-  if (k === "e" && !e.repeat) {
-    if (state.phase === "cast") confirmWalker();
-    else hatchNearestEgg();
-  }
+  if (e.repeat) return;
+  if (k === "e") act();
+  if (k === "f") shooBird();
+  if (e.code === "Space") onAction();
+  if (k === "q") swapWalker();
 });
 
 window.addEventListener("keyup", (e) => {
@@ -656,27 +976,7 @@ window.addEventListener("keyup", (e) => {
   if (k === "s" || e.key === "ArrowDown") keys.s = false;
   if (k === "a" || e.key === "ArrowLeft") keys.a = false;
   if (k === "d" || e.key === "ArrowRight") keys.d = false;
-  if (k === "e") keys.e = false;
-  if (k === "f") keys.f = false;
 });
-
-crumbsEl.addEventListener("click", (e) => {
-  const span = e.target.closest("[data-place]");
-  if (!span) return;
-  const map = { park: "park", hatch: "hatch", socket: "socket", home: "home" };
-  const id = map[span.dataset.place];
-  if (id === "socket" && !state.portalOpen) {
-    setPrompt("Finish the picnic first!");
-    return;
-  }
-  if (id === "home" && !state.won && state.place !== "home") {
-    setPrompt("Walk through the portal chain!");
-    return;
-  }
-  setPlace(id);
-});
-
-restartBtn.addEventListener("click", resetGame);
 
 let stickId = null;
 
@@ -702,12 +1002,10 @@ stickEl.addEventListener("pointerdown", (e) => {
   stickEl.setPointerCapture(stickId);
   stickMove(e.clientX, e.clientY);
 });
-
 stickEl.addEventListener("pointermove", (e) => {
   if (e.pointerId !== stickId) return;
   stickMove(e.clientX, e.clientY);
 });
-
 function releaseStick(e) {
   if (e.pointerId !== stickId) return;
   stickId = null;
@@ -715,24 +1013,22 @@ function releaseStick(e) {
   analog.y = 0;
   stickKnobEl.style.transform = "";
 }
-
 stickEl.addEventListener("pointerup", releaseStick);
 stickEl.addEventListener("pointercancel", releaseStick);
 
-actionBtn.addEventListener("pointerdown", () => {
-  keys.e = true;
+actionBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
   if (state.phase === "cast") confirmWalker();
-  else hatchNearestEgg();
+  else onAction();
 });
-actionBtn.addEventListener("pointerup", () => {
-  keys.e = false;
-});
-shooBtn.addEventListener("pointerdown", () => {
-  keys.f = true;
+shooBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
   shooBird();
 });
-shooBtn.addEventListener("pointerup", () => {
-  keys.f = false;
+swapBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  if (state.phase === "cast") stepCast(1);
+  else swapWalker();
 });
 
 boot().catch((err) => {

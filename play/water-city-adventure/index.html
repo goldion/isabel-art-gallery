@@ -7,33 +7,38 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body>
-  <div id="app">
+  <div id="app" data-mode="title">
     <header id="top">
-      <p id="eyebrow">Water City Adventure</p>
+      <p id="eyebrow">Water City RPG</p>
       <h1 id="place">Unwelcome shore</h1>
-      <p id="line">The gate says no dragons.</p>
+      <p id="line">Arrows or the pad. Space talks. The gate says no dragons.</p>
     </header>
-    <figure id="stage">
-      <img
-        id="art"
-        alt="Unwelcome shore"
-        width="720"
-        height="1280"
-        draggable="false"
-        decoding="async"
-        src="assets/01-unwelcome-shore.png?v=1"
-      />
-    </figure>
-    <div id="dock">
-      <button type="button" id="advance">Continue</button>
+    <div id="stage">
+      <canvas id="view" width="960" height="768" aria-hidden="true"></canvas>
     </div>
-    <!-- Empty on purpose: home indicator and the bottom browser bar. -->
+    <div id="dock">
+      <div id="pad" hidden>
+        <button type="button" id="up" data-dir="up" aria-label="Up">↑</button>
+        <button type="button" id="left" data-dir="left" aria-label="Left">←</button>
+        <button type="button" id="right" data-dir="right" aria-label="Right">→</button>
+        <button type="button" id="down" data-dir="down" aria-label="Down">↓</button>
+      </div>
+      <div id="cmds" hidden>
+        <button type="button" id="cmd-strike">Strike</button>
+        <button type="button" id="cmd-petal"><span id="petal-name">Petal</span><small>heal</small></button>
+        <button type="button" id="cmd-guard">Guard</button>
+      </div>
+      <div id="actions">
+        <button type="button" id="act">Start</button>
+        <button type="button" id="alt" hidden>Keep walking</button>
+      </div>
+    </div>
     <div id="cushion" aria-hidden="true"></div>
   </div>
   <p id="live" class="sr" aria-live="polite"></p>
-  <script src="js/game.js?v=1"></script>
+  <script src="js/game.js?v=11"></script>
 </body>
 </html>

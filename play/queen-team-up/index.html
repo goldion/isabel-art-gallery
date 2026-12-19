@@ -4,17 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Queen Team-Up</title>
-  <link rel="stylesheet" href="css/style.css?v=9" />
+  <link rel="stylesheet" href="css/style.css?v=13" />
 </head>
 <body>
   <div id="app">
     <canvas id="stage" aria-label="Queen Team-Up lily-pad pond"></canvas>
 
     <div id="screen-pick" class="screen hidden">
-      <h1>Pick three friends</h1>
-      <p>The first friend is who you jump with. The other two are extra lives if you fall in.</p>
-      <div id="roster" class="roster"></div>
-      <button type="button" id="btn-pond" disabled>To the pond</button>
+      <div class="sheet">
+        <h1>Pick three friends</h1>
+        <p>The first friend is who you jump with. The other two are extra lives if you fall in.</p>
+        <div id="roster" class="roster"></div>
+        <button type="button" id="btn-pond" disabled>To the pond</button>
+      </div>
     </div>
 
     <header id="hud" class="hidden">
@@ -50,6 +52,6 @@
       <button type="button" id="t-jump" aria-label="Jump">Jump</button>
     </div>
   </div>
-  <script type="module" src="js/game.js?v=10"></script>
+  <script type="module" src="js/game.js?v=20"></script>
 </body>
 </html>

@@ -32,9 +32,9 @@ const ASSET_V = "?v=10";
 const ROSTER = [
   { id: "mermaid", name: "Mermaid", element: "water", src: `assets/characters/mermaid.png${ASSET_V}`, cols: 4, rows: 1, col: 1, row: 0, label: true },
   { id: "sea-queen", name: "Sea queen", element: "water", src: `assets/characters/sea-queen.png${ASSET_V}`, cols: 2, rows: 2, col: 0, row: 0 },
-  { id: "sky-queen", name: "Sky queen", element: "air", src: `assets/characters/sky-queen.png${ASSET_V}`, cols: 2, rows: 2, col: 0, row: 0 },
+  { id: "sky-queen", name: "Sky queen", element: "air", src: `assets/characters/sky-queen.png${ASSET_V}`, cols: 2, rows: 2, col: 1, row: 0 },
   { id: "plant-queen", name: "Plant queen", element: "plant", src: `assets/characters/plant-queen.png${ASSET_V}`, cols: 4, rows: 1, col: 0, row: 0, label: true },
-  { id: "dancing-queen", name: "Dancing queen", element: "air", src: `assets/characters/dancing-queen.png${ASSET_V}`, cols: 3, rows: 2, col: 2, row: 0, label: true },
+  { id: "dancing-queen", name: "Dancing queen", element: "air", src: `assets/characters/dancing-queen.png${ASSET_V}`, cols: 3, rows: 2, col: 0, row: 0, label: true },
   { id: "teddy", name: "Yellow bear", element: "plant", src: `assets/characters/teddy.png${ASSET_V}`, cols: 4, rows: 2, col: 0, row: 0, label: true },
 ];
 
@@ -59,6 +59,7 @@ let showTimer = 0;
 let jumpBuffer = 0;
 let jumpHeld = false;
 let splashes = [];
+let trail = [];
 let time = 0;
 let won = false;
 
@@ -82,12 +83,41 @@ function isPaper(r, g, b) {
 }
 
 function chromaAndTrim(canvas) {
-  const cctx = canvas.getContext("2d");
+  const cctx = canvas.getContext("2d", { willReadFrequently: true });
   const { width, height } = canvas;
   const data = cctx.getImageData(0, 0, width, height);
   const d = data.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (isPaper(d[i], d[i + 1], d[i + 2])) d[i + 3] = 0;
+  const paper = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) {
+    const o = i * 4;
+    if (d[o + 3] < 12 || isPaper(d[o], d[o + 1], d[o + 2])) paper[i] = 1;
+  }
+  const seen = new Uint8Array(width * height);
+  const stack = [];
+  const push = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return;
+    const i = y * width + x;
+    if (seen[i] || !paper[i]) return;
+    seen[i] = 1;
+    stack.push(i);
+  };
+  for (let x = 0; x < width; x++) {
+    push(x, 0);
+    push(x, height - 1);
+  }
+  for (let y = 0; y < height; y++) {
+    push(0, y);
+    push(width - 1, y);
+  }
+  while (stack.length) {
+    const i = stack.pop();
+    d[i * 4 + 3] = 0;
+    const x = i % width;
+    const y = (i / width) | 0;
+    push(x + 1, y);
+    push(x - 1, y);
+    push(x, y + 1);
+    push(x, y - 1);
   }
   cctx.putImageData(data, 0, 0);
 
@@ -230,7 +260,7 @@ function spawnPlayer() {
   const lead = who(team[0]);
   const bank = PADS[0];
   player = {
-    x: 70,
+    x: 168,
     y: bank.y,
     w: 48,
     h: 78,
@@ -261,6 +291,7 @@ function spawnPlayer() {
   lastPad = bank;
   camX = 0;
   splashes = [];
+  trail = [];
   jumpBuffer = 0;
 }
 
@@ -277,15 +308,20 @@ function startPond() {
   hint("Jump the pads. Don’t fall in.");
 }
 
-function lilyLeafH(pad) {
-  return pad.w * 0.58;
+function lilyAspect() {
+  const lily = sprites.lily;
+  return lily && lily.width ? lily.height / lily.width : 0.5;
 }
 
-/** Feet line on opaque green (draw uses y - lh*0.16; crayon lip is not landable). */
+function lilyLeafH(pad) {
+  return pad.w * lilyAspect();
+}
+
+/** Feet sit on the light top of the lily. Draw anchors the leaf at 0.3 of its height. */
 function padLandY(pad) {
   if (pad.bank) return pad.y;
-  const lh = lilyLeafH(pad);
-  return pad.y + lh * 0.08;
+  const bob = Math.sin(time * 1.7 + pad.x * 0.012) * 2.2;
+  return pad.y + lilyLeafH(pad) * 0.08 + bob;
 }
 
 /** Lily land bounds aligned to draw (lw = pad.w, inset past crayon lips / V-cut). */
@@ -311,6 +347,20 @@ function bodyBox(actor) {
   return { x: actor.x - actor.w / 2, y: actor.y - actor.h, w: actor.w, h: actor.h };
 }
 
+function burst(x, y, color, count, lift, radius = 3.2) {
+  for (let i = 0; i < count; i++) {
+    splashes.push({
+      x: x + (Math.random() - 0.5) * 22,
+      y,
+      vx: (Math.random() - 0.5) * 120,
+      vy: lift - Math.random() * 90,
+      life: 0.28 + Math.random() * 0.22,
+      color,
+      r: radius * (0.6 + Math.random() * 0.5),
+    });
+  }
+}
+
 function tryJump() {
   if (!player.onGround && player.coyote <= 0) return;
   player.vy = JUMP_V;
@@ -319,18 +369,12 @@ function tryJump() {
   player.jumpCut = false;
   player.squash = 1.14;
   jumpBuffer = 0;
+  burst(player.x, player.y, "#f4efe6", 6, -30);
 }
 
 function splashBurst(x) {
-  for (let i = 0; i < 10; i++) {
-    splashes.push({
-      x: x + (Math.random() - 0.5) * 36,
-      y: WATER_Y,
-      vx: (Math.random() - 0.5) * 140,
-      vy: -80 - Math.random() * 160,
-      life: 0.45 + Math.random() * 0.25,
-    });
-  }
+  burst(x, WATER_Y - 6, "#7ec8e0", 14, -110);
+  burst(x, WATER_Y - 2, "#f7fbff", 6, -70);
 }
 
 function splash() {
@@ -347,6 +391,7 @@ function splash() {
   player.vy = 0;
   player.onGround = true;
   player.safe = 0.45;
+  trail = [];
   renderLives();
   showBanner("Splash!", 0.9);
   hint("A friend fainted. Jump from the last pad.");
@@ -392,10 +437,14 @@ function endGame(didWin) {
 }
 
 function physics(dt) {
+  for (const pad of PADS) {
+    if (pad.sink) pad.sink *= Math.exp(-7 * dt);
+  }
   if (keys.left) player.vx -= RUN_ACCEL * dt;
   if (keys.right) player.vx += RUN_ACCEL * dt;
   if (!keys.left && !keys.right) player.vx *= Math.pow(0.78, dt * 60);
   player.vx = Math.max(-MAX_RUN, Math.min(MAX_RUN, player.vx));
+  if (player.safe > 0) player.vx = 0;
   if (player.vx > 12) player.face = 1;
   if (player.vx < -12) player.face = -1;
 
@@ -429,7 +478,11 @@ function physics(dt) {
         feetR > padL &&
         feetL < padR;
       if (landed) {
-        if (!player.onGround) player.squash = 0.78;
+        if (!player.onGround) {
+          player.squash = 0.78;
+          if (!pad.bank) pad.sink = 5;
+          burst(player.x, landY, "#e7f7b4", 3, -10, 1.8);
+        }
         player.y = landY;
         snapLilyStand(pad);
         player.vy = 0;
@@ -538,67 +591,140 @@ function drawSpriteFeet(canvas, worldX, feetY, height, flip, squash = 1) {
   ctx.restore();
 }
 
+function drawCloud(cx, cy, scale) {
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 54 * scale, 20 * scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx - 34 * scale, cy + 6 * scale, 30 * scale, 16 * scale, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 36 * scale, cy + 4 * scale, 34 * scale, 17 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawPond() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const s = viewScale();
-  drawCover(images.pond, camX * 0.22);
+  const sky = ctx.createLinearGradient(0, 0, 0, vh * 0.7);
+  sky.addColorStop(0, "#74d4ff");
+  sky.addColorStop(1, "#d8f6ff");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, vw, vh);
 
-  const waterTop = WATER_Y * s;
-  const grad = ctx.createLinearGradient(0, waterTop - 30, 0, vh);
-  grad.addColorStop(0, "rgba(125, 196, 214, 0)");
-  grad.addColorStop(0.25, "rgba(110, 186, 210, 0.28)");
-  grad.addColorStop(1, "rgba(64, 140, 176, 0.45)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, waterTop - 20, vw, vh);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+  const drift = camX * s * 0.12;
+  drawCloud(160 - drift, 64 * s, s);
+  drawCloud(vw * 0.48 - drift * 0.6, 96 * s, s * 1.15);
+  drawCloud(vw * 0.82 - drift * 0.4, 52 * s, s * 0.9);
 
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath();
-    const y = waterTop + 18 + i * 22;
-    for (let x = 0; x <= vw; x += 8) {
-      const wave = Math.sin(x * 0.03 + time * 2.2 + i) * 3;
-      if (x === 0) ctx.moveTo(x, y + wave);
-      else ctx.lineTo(x, y + wave);
-    }
-    ctx.stroke();
+  const grassTop = (WATER_Y - 78) * s;
+  const grass = ctx.createLinearGradient(0, grassTop - 40 * s, 0, grassTop + 80 * s);
+  grass.addColorStop(0, "#b6e86c");
+  grass.addColorStop(0.45, "#8ed24c");
+  grass.addColorStop(1, "#67b834");
+  ctx.fillStyle = grass;
+  ctx.beginPath();
+  ctx.moveTo(0, grassTop + 24 * s);
+  ctx.quadraticCurveTo(vw * 0.35, grassTop - 28 * s, vw * 0.7, grassTop + 8 * s);
+  ctx.quadraticCurveTo(vw * 0.88, grassTop + 28 * s, vw, grassTop - 6 * s);
+  ctx.lineTo(vw, vh);
+  ctx.lineTo(0, vh);
+  ctx.fill();
+
+  const surface = (WATER_Y - 18) * s;
+  const water = ctx.createLinearGradient(0, surface, 0, vh);
+  water.addColorStop(0, "#5fd4fb");
+  water.addColorStop(0.28, "#1eaaea");
+  water.addColorStop(1, "#1276c4");
+  ctx.fillStyle = water;
+  ctx.beginPath();
+  ctx.moveTo(0, surface + 8);
+  for (let x = 0; x <= vw; x += 16) {
+    const wob = Math.sin(x * 0.012 + time * 1.2) * 4 + Math.sin(x * 0.004) * 2;
+    ctx.lineTo(x, surface + wob);
   }
+  ctx.lineTo(vw, vh);
+  ctx.lineTo(0, vh);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const y = surface + (22 + i * 18) * s;
+    for (let x = 0; x <= vw; x += 14) {
+      const wob = Math.sin(x * 0.02 + time * 1.4 + i) * 2.4;
+      if (x === 0) ctx.moveTo(x, y + wob);
+      else ctx.lineTo(x, y + wob);
+    }
+  }
+  ctx.stroke();
+}
+
+function imageFracY(img, frac) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const scale = Math.max(vw / img.width, vh / img.height);
+  const dh = img.height * scale;
+  const screenY = (vh - dh) / 2 + frac * dh;
+  return screenY / viewScale();
+}
+
+function actorSprite(id, airborne) {
+  if (airborne && id === "plant-queen" && sprites.plantAir) return sprites.plantAir;
+  if (airborne && id === "dancing-queen" && sprites.danceAir) return sprites.danceAir;
+  if (airborne && id === "teddy" && sprites.teddyAir) return sprites.teddyAir;
+  return sprites[id];
+}
+
+function rememberStep() {
+  trail.push({
+    x: player.x,
+    y: player.y,
+    face: player.face,
+    onGround: player.onGround,
+    vy: player.vy,
+  });
+  if (trail.length > 64) trail.shift();
 }
 
 function drawPads() {
   const s = viewScale();
   for (const pad of PADS) {
     const x = (pad.x - camX) * s;
-    const footY = padLandY(pad) * s;
-    const y = pad.bank ? pad.y * s : footY;
+    const y = padLandY(pad) * s;
     const w = pad.w * s;
     if (pad.bank) {
-      const hill = 56 * s;
-      ctx.fillStyle = "#b7d98a";
-      ctx.strokeStyle = "#2a221c";
-      ctx.lineWidth = 3;
+      const hill = 52 * s;
+      const mound = ctx.createLinearGradient(0, y - 16 * s, 0, y + hill);
+      mound.addColorStop(0, "#c6ef78");
+      mound.addColorStop(0.4, "#8ed24c");
+      mound.addColorStop(1, "#5eae2c");
       ctx.beginPath();
       ctx.moveTo(x, y + hill);
-      ctx.quadraticCurveTo(x + 10, y + 6, x + 28, y);
-      ctx.lineTo(x + w - 28, y);
-      ctx.quadraticCurveTo(x + w - 10, y + 6, x + w, y + hill);
+      ctx.quadraticCurveTo(x + w * 0.08, y + 6, x + w * 0.14, y);
+      ctx.lineTo(x + w * 0.86, y);
+      ctx.quadraticCurveTo(x + w * 0.92, y + 6, x + w, y + hill);
       ctx.closePath();
+      ctx.fillStyle = mound;
       ctx.fill();
+      ctx.strokeStyle = "#3d7a22";
+      ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.beginPath();
-      for (let i = 22; i < w - 16; i += 16) {
-        ctx.moveTo(x + i, y + 1);
-        ctx.lineTo(x + i - 4, y - 11);
-        ctx.moveTo(x + i, y + 1);
-        ctx.lineTo(x + i + 5, y - 13);
+      ctx.fillStyle = "#6fbe38";
+      for (let i = w * 0.16; i < w * 0.86; i += 18 * s) {
+        ctx.beginPath();
+        ctx.ellipse(x + i, y, 6 * s, 11 * s, 0, Math.PI, 0);
+        ctx.fill();
       }
-      ctx.stroke();
     } else {
       const lily = sprites.lily;
+      const dip = 1 - Math.min(0.12, (pad.sink || 0) / 40);
       const lw = w;
-      const lh = lw * 0.58;
-      ctx.drawImage(lily, x, y - lh * 0.16, lw, lh);
+      const lh = lw * lilyAspect() * dip;
+      ctx.fillStyle = "rgba(18, 118, 196, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(x + lw * 0.48, y + lh * 0.28, lw * 0.36, Math.max(5, lh * 0.12), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(lily, x, y - lh * 0.3, lw, lh);
     }
     if (pad.lotus && !(pad.mermaid && joined)) {
       const lotus = sprites.lotus;
@@ -612,78 +738,187 @@ function drawPads() {
 
 function drawActors() {
   if (mermaid && !joined && !team.includes("mermaid")) {
-    drawSpriteFeet(sprites.mermaid, mermaid.x, mermaid.y, 88, false);
+    drawSpriteFeet(sprites.mermaid, mermaid.x, mermaid.y, 76, false);
   }
 
   if (gugu && !guguDown) {
     const near = Math.abs(player.x - gugu.x) < 150;
-    const pose = near ? sprites.guguRoar : sprites.gugu;
-    drawSpriteFeet(pose, gugu.x, gugu.y, 84, gugu.vx < 0);
+    const pose = !near ? sprites.gugu : Math.sin(time * 7) > 0 ? sprites.guguRoar : sprites.guguFlame;
+    drawSpriteFeet(pose, gugu.x, gugu.y, 78, gugu.vx < 0);
   } else if (gugu && state === "play") {
-    drawSpriteFeet(sprites.guguFly, gugu.x, gugu.y - 24, 76, true, 0.9);
+    drawSpriteFeet(sprites.guguFly, gugu.x, gugu.y - 18, 70, true, 0.9);
   }
 
   team.slice(1).forEach((id, i) => {
-    const bob = Math.sin(time * 6 + i) * 4;
-    const sx = player.x - 46 - i * 34;
-    const sy = player.onGround ? player.y + bob : player.y + 10;
-    ctx.save();
-    ctx.globalAlpha = 0.92;
-    drawSpriteFeet(sprites[id], sx, sy, 52, false);
-    ctx.restore();
+    const delay = 12 + i * 10;
+    const sample = trail.length > delay ? trail[trail.length - 1 - delay] : null;
+    const sx = sample ? sample.x : player.x - 56 - i * 48;
+    const sy = sample ? sample.y : player.y;
+    const air = sample ? !sample.onGround : !player.onGround;
+    const face = sample ? sample.face : player.face;
+    const stretch = air && sample && sample.vy < -80 ? 1.06 : 1;
+    drawSpriteFeet(actorSprite(id, air), sx, sy, 68, face < 0, stretch);
   });
 
-  const shadowW = 28 * viewScale() * (player.onGround ? 1 : 0.7);
+  const shadowW = 32 * viewScale() * (player.onGround ? 1 : 0.65);
   ctx.save();
-  ctx.fillStyle = "rgba(42, 34, 28, 0.18)";
+  ctx.fillStyle = "rgba(42, 34, 28, 0.16)";
   ctx.beginPath();
   ctx.ellipse((player.x - camX) * viewScale(), player.y * viewScale() + 4, shadowW, shadowW * 0.28, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  const stretch = player.vy < -80 ? 1.08 : player.squash;
-  drawSpriteFeet(player.sprite, player.x, player.y, 84, player.face < 0, stretch);
+  const blinking = player.safe > 0 && Math.sin(time * 28) > 0;
+  if (!blinking) {
+    const stretch = player.vy < -80 ? 1.08 : player.squash;
+    drawSpriteFeet(actorSprite(player.id, !player.onGround), player.x, player.y, 74, player.face < 0, stretch);
+  }
 }
 
 function drawSplashes() {
   const s = viewScale();
   splashes.forEach((p) => {
     ctx.globalAlpha = Math.max(0, p.life * 2);
-    ctx.fillStyle = "#8fd4ea";
+    ctx.fillStyle = p.color || "#8fd4ea";
     ctx.beginPath();
-    ctx.arc((p.x - camX) * s, p.y * s, 5 * s, 0, Math.PI * 2);
+    ctx.arc((p.x - camX) * s, p.y * s, (p.r || 5) * s, 0, Math.PI * 2);
     ctx.fill();
     ctx.globalAlpha = 1;
   });
 }
 
-function drawLineup(groundY, height) {
+function drawLineup(groundY, height, centerFrac) {
   const ids = team.slice();
-  const gap = 78;
-  const start = window.innerWidth / 2 - ((ids.length - 1) * gap * viewScale()) / 2;
+  const gap = 108;
+  const center = viewWorldWidth() * centerFrac;
+  const start = center - ((ids.length - 1) * gap) / 2;
   ids.forEach((id, i) => {
-    const screenX = start + i * gap * viewScale();
-    const worldX = screenX / viewScale() + camX;
-    drawSpriteFeet(sprites[id], worldX, groundY, height, false, 0.92);
+    drawSpriteFeet(sprites[id], start + i * gap, groundY, height, false);
   });
+}
+
+function drawSpeaker(x, y, w, h) {
+  ctx.fillStyle = "#3a4250";
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8);
+  ctx.fill();
+  ctx.strokeStyle = "#1c2230";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#d7dde6";
+  const r = w * 0.28;
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + h * 0.32, r, 0, Math.PI * 2);
+  ctx.arc(x + w / 2, y + h * 0.7, r * 0.72, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#2a3140";
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y + h * 0.32, r * 0.38, 0, Math.PI * 2);
+  ctx.arc(x + w / 2, y + h * 0.7, r * 0.28, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function drawShow() {
   camX = 0;
-  drawCover(images.stage, 0);
-  drawSpriteFeet(sprites.director, viewWorldWidth() * 0.72, 430, 210, false);
-  drawLineup(460, 120);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const s = viewScale();
+  ctx.fillStyle = "#fff4ea";
+  ctx.fillRect(0, 0, vw, vh);
+
+  const stageTop = vh * 0.58;
+  const stageBottom = vh * 0.8;
+  ctx.fillStyle = "#e23d55";
+  ctx.fillRect(0, 0, vw * 0.16, stageBottom);
+  ctx.fillRect(vw * 0.84, 0, vw * 0.16, stageBottom);
+  ctx.fillStyle = "#ff8aa0";
+  ctx.fillRect(vw * 0.1, 0, vw * 0.035, stageTop + 8);
+  ctx.fillRect(vw * 0.865, 0, vw * 0.035, stageTop + 8);
+
+  ctx.fillStyle = "#f2c84b";
+  ctx.beginPath();
+  ctx.moveTo(vw * 0.1, stageTop);
+  ctx.lineTo(vw * 0.9, stageTop);
+  ctx.lineTo(vw * 0.96, stageBottom);
+  ctx.lineTo(vw * 0.04, stageBottom);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "#2a221c";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.fillStyle = "#f6e2c4";
+  ctx.fillRect(0, stageBottom, vw, vh - stageBottom);
+
+  const sw = Math.min(70, vw * 0.065);
+  const sh = sw * 1.65;
+  drawSpeaker(vw * 0.18, stageTop - sh + 10, sw, sh);
+  drawSpeaker(vw * 0.82 - sw, stageTop - sh + 10, sw, sh);
+
+  const feet = (stageTop + 4) / s;
+  drawLineup(feet, 78, 0.46);
+  drawSpriteFeet(sprites.director, viewWorldWidth() * 0.7, feet, 86, false);
+}
+
+function drawBubble(x, y, r) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function drawEnd() {
   camX = 0;
-  if (won) {
-    drawCover(images.bath, 0);
-    drawLineup(400, 110);
-  } else {
+  if (!won) {
     drawPond();
     drawPads();
+    return;
   }
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const s = viewScale();
+  const wall = ctx.createLinearGradient(0, 0, 0, vh);
+  wall.addColorStop(0, "#f4fbff");
+  wall.addColorStop(1, "#f7d5e6");
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, vw, vh);
+
+  const left = vw * 0.16;
+  const width = vw * 0.68;
+  const rim = vh * 0.48;
+  const bottom = vh * 0.9;
+  const charWorld = 150;
+  const charScreen = charWorld * s;
+  const feetScreen = rim + charScreen * 0.62;
+  ctx.fillStyle = "#fffaf6";
+  ctx.strokeStyle = "#2a221c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(left, rim, width, bottom - rim, 36);
+  ctx.fill();
+  ctx.stroke();
+
+  drawLineup(feetScreen / s, charWorld, 0.5);
+
+  const waterline = rim + 22;
+  ctx.fillStyle = "#ffb7d8";
+  ctx.beginPath();
+  ctx.roundRect(left + 12, waterline, width - 24, bottom - waterline - 16, 22);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255, 246, 250, 0.92)";
+  ctx.strokeStyle = "rgba(214, 100, 150, 0.7)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 16; i++) {
+    const x = left + 36 + ((i * 83) % (width - 72));
+    const y = waterline - 8 + (i % 4) * 14;
+    drawBubble(x, y, 14 + (i % 5) * 4);
+  }
+  ctx.fillStyle = "#fffaf6";
+  ctx.strokeStyle = "#2a221c";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(left - 10, rim - 10, width + 20, 34, 16);
+  ctx.fill();
+  ctx.stroke();
 }
 
 function render() {
@@ -694,6 +929,10 @@ function render() {
   }
   if (state === "end") {
     drawEnd();
+    return;
+  }
+  if (state === "pick") {
+    drawCover(images.pond, 0);
     return;
   }
   drawPond();
@@ -711,6 +950,7 @@ function frame(now) {
 
   if (state === "play" && player) {
     physics(dt);
+    if (state === "play") rememberStep();
     followCamera(dt);
     stepSplashes(dt);
   } else if (state === "show") {
@@ -770,6 +1010,10 @@ async function boot() {
   sprites.gugu = cutCell(images.gugu, 4, 0, 1, 0, true);
   sprites.guguFly = cutCell(images.gugu, 4, 1, 1, 0, true);
   sprites.guguRoar = cutCell(images.gugu, 4, 2, 1, 0, true);
+  sprites.guguFlame = cutCell(images.gugu, 4, 3, 1, 0, true);
+  sprites.plantAir = cutCell(images["plant-queen"], 4, 3, 1, 0, true);
+  sprites.danceAir = cutCell(images["dancing-queen"], 3, 1, 2, 1, true);
+  sprites.teddyAir = cutCell(images.teddy, 4, 1, 2, 1, true);
   ROSTER.forEach((r) => {
     sprites[r.id] = cutCell(images[r.id], r.cols, r.col, r.rows, r.row, r.label);
     if (r.id === "mermaid") sprites.mermaid = sprites[r.id];

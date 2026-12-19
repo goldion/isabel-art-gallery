@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Dragon Ville Picnic</title>
-  <link rel="stylesheet" href="css/style.css?v=5" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
 </head>
 <body>
   <div id="app">
     <canvas id="stage" aria-label="Dragon Ville Picnic playfield"></canvas>
     <header id="hud">
       <div class="brand">Dragon Ville</div>
-      <div id="place-name">Picnic tree park</div>
+      <div id="place-name">Hatch field</div>
       <div id="crumbs" aria-label="Places">
-        <span data-place="park">Park</span>
         <span data-place="hatch">Hatch</span>
+        <span data-place="park">Park</span>
         <span data-place="socket">Socket</span>
         <span data-place="home">Home</span>
       </div>
@@ -23,29 +23,20 @@
       <span id="goal-walker">Pick your walker</span>
       <span id="goal-eggs">Eggs 0/4</span>
       <span id="goal-food">Food 0/3</span>
-      <span id="goal-gift">Gift safe</span>
+      <span id="goal-gift">Gift loose</span>
     </div>
-    <p id="prompt" hidden></p>
-    <div id="onboarding" hidden>
-      <p class="onboarding-title">Dragon Ville Picnic</p>
-      <ul>
-        <li>WASD or arrows to walk</li>
-        <li>Hatch field: E on each egg</li>
-        <li>Park: hold E near food to mind-move it onto the blanket</li>
-        <li>F shooes the gift-thief bird — no theft!</li>
-        <li>Portal opens when eggs, food, and gift are ready</li>
-      </ul>
-      <p class="onboarding-hint">Pick who you walk as to start</p>
-    </div>
+    <p id="banner" hidden></p>
+    <p id="hint" hidden></p>
     <div id="screen-pick" class="screen hidden">
       <h1>Who do you walk as?</h1>
-      <p>Tap a picnic friend face card, then head into the park.</p>
+      <p>Hatch the eggs, mind-move the picnic onto the blanket, and shoo the gift-thief. No theft.</p>
       <div id="roster" class="roster"></div>
-      <button type="button" id="btn-walk">Into the park</button>
+      <button type="button" id="btn-walk">Start the picnic</button>
+      <p class="controls">← → walk · E or Space lifts · F shoos · Q switches</p>
     </div>
     <div id="finish" hidden>
       <p class="finish-title">Portal home!</p>
-      <p class="finish-line">Picnic crew made it to campsite. No theft!</p>
+      <p class="finish-line" id="finish-line">Picnic crew made it to camp. No theft!</p>
       <button id="restart-btn" type="button">Picnic again</button>
     </div>
     <div id="loading">Spreading the picnic blanket…</div>
@@ -55,8 +46,9 @@
       </div>
       <button id="action-btn" type="button">E</button>
       <button id="shoo-btn" type="button">F</button>
+      <button id="swap-btn" type="button">Q</button>
     </div>
   </div>
-  <script type="module" src="js/game.js?v=5"></script>
+  <script type="module" src="js/game.js?v=14"></script>
 </body>
 </html>

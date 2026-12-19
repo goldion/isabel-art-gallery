@@ -60,11 +60,6 @@ body,
   gap: 10px;
   font-size: 0.88rem;
   color: #7a6a5c;
-  pointer-events: auto;
-}
-
-#crumbs span[data-place] {
-  cursor: pointer;
 }
 
 #crumbs span[aria-current="true"] {
@@ -75,7 +70,6 @@ body,
 #crumbs span.locked {
   color: #b8aea4;
   opacity: 0.55;
-  cursor: default;
 }
 
 #goals {
@@ -84,7 +78,7 @@ body,
   left: 18px;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   font-size: 0.82rem;
   font-weight: 700;
   color: #5c4f44;
@@ -92,22 +86,50 @@ body,
   z-index: 2;
 }
 
+#goals span {
+  background: rgba(255, 250, 243, 0.9);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
 #goals span.done {
   color: #2f7a4a;
 }
 
-#prompt {
+#goals span.alert {
+  color: var(--pink);
+}
+
+#banner {
   position: absolute;
+  top: 108px;
   left: 50%;
-  bottom: 28%;
   transform: translateX(-50%);
   background: #fffaf3;
+  border: 3px solid var(--pink);
+  color: var(--pink);
+  font-weight: 800;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  padding: 8px 16px;
+  border-radius: 14px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 220px));
+  background: rgba(255, 250, 243, 0.94);
   border: 2px solid var(--line);
-  border-radius: 12px;
-  padding: 8px 14px;
-  font-weight: 700;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 800;
+  text-align: center;
   z-index: 3;
+  pointer-events: none;
 }
 
 .screen {
@@ -135,7 +157,15 @@ body,
   line-height: 1.45;
 }
 
-.screen button {
+.controls {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #7a6a5c;
+}
+
+.screen button,
+#restart-btn,
+#touch button {
   font: inherit;
   font-weight: 800;
   border: 3px solid var(--ink);
@@ -146,7 +176,8 @@ body,
   cursor: pointer;
 }
 
-.screen button:hover {
+.screen button:hover,
+#restart-btn:hover {
   background: var(--pink);
   color: #fff;
 }
@@ -174,8 +205,11 @@ body,
 
 .card img {
   width: 100%;
-  height: 88px;
+  height: 96px;
   object-fit: contain;
+  background:
+    radial-gradient(ellipse at 50% 88%, rgba(42, 34, 28, 0.08), transparent 55%),
+    #fffdf8;
 }
 
 .card .who {
@@ -193,67 +227,29 @@ body,
   display: none !important;
 }
 
-@media (max-width: 720px) {
-  .roster {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .card img {
-    height: 72px;
-  }
-}
-
-#onboarding,
-#loading,
 #finish {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  width: min(440px, calc(100% - 28px));
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 24px;
-  background: rgba(247, 241, 228, 0.94);
+  gap: 8px;
+  padding: 16px 18px 18px;
+  background: rgba(247, 241, 228, 0.95);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
   text-align: center;
-  z-index: 4;
-}
-
-.onboarding-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: var(--pink);
-}
-
-#onboarding ul {
-  list-style: none;
-  max-width: 420px;
-  line-height: 1.55;
-  text-align: left;
-}
-
-#onboarding li::before {
-  content: "• ";
-  color: var(--pink);
-  font-weight: 800;
-}
-
-.onboarding-hint {
-  margin-top: 8px;
-  font-weight: 700;
-  color: #7a6a5c;
-}
-
-#finish {
-  background: rgba(247, 241, 228, 0.96);
   z-index: 5;
 }
 
-#onboarding[hidden],
-#loading[hidden],
 #finish[hidden],
-#prompt[hidden],
-#touch[hidden] {
+#banner[hidden],
+#hint[hidden],
+#touch[hidden],
+#loading[hidden] {
   display: none;
 }
 
@@ -264,25 +260,19 @@ body,
 }
 
 .finish-line {
-  max-width: 360px;
-  line-height: 1.5;
-}
-
-#restart-btn {
-  margin-top: 8px;
-  padding: 10px 18px;
-  border: none;
-  border-radius: 10px;
-  background: var(--pink);
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
+  max-width: 380px;
+  line-height: 1.45;
 }
 
 #loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: var(--paper);
   font-weight: 800;
-  z-index: 6;
+  z-index: 9;
 }
 
 #touch {
@@ -317,28 +307,45 @@ body,
 }
 
 #action-btn,
-#shoo-btn {
+#shoo-btn,
+#swap-btn {
   position: absolute;
-  bottom: 24px;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  border: 2px solid var(--line);
-  background: #fffaf3;
-  font-weight: 800;
+  padding: 0;
   pointer-events: auto;
 }
 
 #action-btn {
   right: 88px;
+  bottom: 24px;
 }
 
 #shoo-btn {
   right: 18px;
+  bottom: 24px;
 }
 
-@media (max-width: 640px) {
+#swap-btn {
+  right: 18px;
+  bottom: 92px;
+}
+
+@media (max-width: 720px) {
+  .roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card img {
+    height: 72px;
+  }
+
   #crumbs {
     display: none;
+  }
+
+  #hint {
+    max-width: calc(100% - 28px);
+    bottom: 148px;
   }
 }
