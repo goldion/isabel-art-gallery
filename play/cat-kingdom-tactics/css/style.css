@@ -622,7 +622,7 @@ button:focus-visible {
 
 .fx-arrow {
   position: absolute;
-  width: 15%;
+  width: 20%;
   height: auto;
   transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   pointer-events: none;
