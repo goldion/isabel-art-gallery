@@ -10,11 +10,12 @@
   var ORDER = ["isabel", "maisie", "ivi", "jan"];
   var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   var SRC = {
-    isabel: "assets/cutouts/isabel.png?v=2",
+    isabel: "assets/cutouts/isabel-bow.png?v=1",
     maisie: "assets/cutouts/maisie.png?v=2",
     ivi: "assets/cutouts/ivi.png?v=2",
     jan: "assets/cutouts/jan.png?v=2",
     monster: "assets/cutouts/trash-monster.png?v=2",
+    arrow: "assets/cutouts/arrow.png?v=1",
   };
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,6 +43,8 @@
   var fxBounce = null;
   var fxFlop = null;
   var fxBurst = null;
+  var busy = false;
+  var arrowFlight = 0;
 
   function freshUnit(spec) {
     return {
@@ -134,6 +137,25 @@
   function adjacent(a, b) {
     if (!a || !b || a.c == null || b.c == null) return false;
     return Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1;
+  }
+
+  function sameLine(a, b) {
+    if (!a || !b || a.c == null || b.c == null) return false;
+    if (a.c === b.c && a.r === b.r) return false;
+    return a.c === b.c || a.r === b.r;
+  }
+
+  function canHit(unit) {
+    if (!unit || units.monster.hearts <= 0) return false;
+    if (unit.id === "isabel") return sameLine(unit, units.monster);
+    return adjacent(unit, units.monster);
+  }
+
+  function shotAngle(from, to) {
+    if (to.c > from.c) return 0;
+    if (to.c < from.c) return 180;
+    if (to.r < from.r) return -90;
+    return 90;
   }
 
   function nextUnplaced() {
@@ -229,7 +251,7 @@
       if (!el) {
         el = document.createElement("div");
         el.id = "piece-" + u.id;
-        el.className = "piece" + (u.id === "monster" ? " monster" : "");
+        el.className = "piece" + (u.id === "monster" ? " monster" : "") + (u.id === "isabel" ? " isabel" : "");
         var img = document.createElement("img");
         img.alt = "";
         img.draggable = false;
@@ -335,7 +357,7 @@
   }
 
   function roleHint(id) {
-    if (id === "isabel") return "Isabel has extra hearts. In front takes the next hit.";
+    if (id === "isabel") return "Isabel can shoot along her row or column. In front takes the next hit.";
     if (id === "maisie") return "Mend restores one heart.";
     if (id === "ivi") return "Big hit is stronger up close.";
     if (id === "jan") return "Jan can move two steps.";
@@ -579,7 +601,53 @@
     board.appendChild(veil);
   }
 
+  function clearArrow() {
+    window.clearTimeout(arrowFlight);
+    arrowFlight = 0;
+    var host = fxHost();
+    if (!host) return;
+    Array.prototype.forEach.call(host.querySelectorAll(".fx-arrow"), function (el) {
+      el.remove();
+    });
+  }
+
+  function flyArrow(from, to, done) {
+    var host = fxHost();
+    clearArrow();
+    if (!host || !from || !to || from.c == null || to.c == null) {
+      done();
+      return;
+    }
+    var img = document.createElement("img");
+    img.className = "fx-arrow";
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+    img.src = SRC.arrow;
+    img.style.setProperty("--rot", shotAngle(from, to) + "deg");
+    var x0 = COL_X[from.c];
+    var y0 = bodyTop(from) + 8;
+    var x1 = COL_X[to.c];
+    var y1 = bodyTop(to) + 6;
+    img.style.left = x0 + "%";
+    img.style.top = y0 + "%";
+    host.appendChild(img);
+    var ms = reduceMotion ? 220 : 680;
+    window.requestAnimationFrame(function () {
+      img.style.transition = "left " + ms + "ms linear, top " + ms + "ms linear";
+      img.style.left = x1 + "%";
+      img.style.top = y1 + "%";
+    });
+    arrowFlight = window.setTimeout(function () {
+      arrowFlight = 0;
+      if (img.parentNode) img.remove();
+      done();
+    }, ms);
+  }
+
   function clearFightFx() {
+    busy = false;
+    clearArrow();
     fxHit = {};
     fxPop = {};
     fxLabel = null;
@@ -698,7 +766,7 @@
       actionsEl.appendChild(makeButton("btn-start", "Start", { wide: true }));
       return;
     }
-    if (phase === "ko") {
+    if (phase === "ko" || busy) {
       var actor = active && units[active] ? units[active] : null;
       actionsEl.appendChild(makeButton("btn-move", "Move", { disabled: true }));
       actionsEl.appendChild(makeButton("btn-attack", "Attack", { disabled: true }));
@@ -715,7 +783,7 @@
     }
     var enemy = active === "monster";
     var u = !enemy && active ? units[active] : null;
-    var canAttack = !!(u && units.monster.hearts > 0 && adjacent(u, units.monster));
+    var canAttack = !!(u && canHit(u));
     var skillOk = false;
     var skillHelp = "";
     if (u && u.skill === "front") {
@@ -725,7 +793,7 @@
       skillOk = mendTargets(u).length > 0;
       skillHelp = skillOk ? "" : "No heart to restore.";
     } else if (u && u.skill === "big") {
-      skillOk = canAttack;
+      skillOk = !!(u && units.monster.hearts > 0 && adjacent(u, units.monster));
       skillHelp = skillOk ? "Deals two hearts." : "Move next to the Trash Monster.";
     } else if (u && u.skill === "pounce") {
       skillOk = !!pounceLanding(u);
@@ -738,7 +806,11 @@
     }));
     actionsEl.appendChild(makeButton("btn-attack", "Attack", {
       disabled: enemy || !canAttack,
-      help: canAttack ? "Hit for one heart." : "Move next to the Trash Monster.",
+      help: canAttack
+        ? (u && u.id === "isabel" ? "Shoot for one heart." : "Hit for one heart.")
+        : (u && u.id === "isabel"
+          ? "Move onto the Trash Monster's row or column."
+          : "Move next to the Trash Monster."),
     }));
     actionsEl.appendChild(makeButton("btn-wait", "Wait", { disabled: enemy }));
     actionsEl.appendChild(makeButton("btn-skill", enemy ? "Trash Monster's turn" : (u ? u.skillName : ""), {
@@ -804,7 +876,7 @@
       render();
       return;
     }
-    if (phase !== "fight" || !active || active === "monster") return;
+    if (phase !== "fight" || !active || active === "monster" || busy) return;
     var actor = units[active];
     if (mode === "move") {
       var spots = reachable(actor);
@@ -1007,7 +1079,7 @@
   }
 
   function onMove() {
-    if (phase !== "fight" || active === "monster") return;
+    if (phase !== "fight" || active === "monster" || busy) return;
     var u = units[active];
     if (!Object.keys(reachable(u)).length) {
       hintEl.textContent = u.move > 1 ? "Jan has no two-step path." : "No empty step from here.";
@@ -1018,24 +1090,41 @@
     render();
   }
 
-  function onAttack() {
-    if (phase !== "fight" || !active || active === "monster") return;
-    var u = units[active];
-    if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
+  function landAttack(u) {
     hurt(units.monster, 1);
-    var line = u.name + " hits the Trash Monster.";
+    var line = u.id === "isabel"
+      ? "Isabel shoots the Trash Monster."
+      : u.name + " hits the Trash Monster.";
     say(line);
     finishFriend(line);
   }
 
+  function onAttack() {
+    if (phase !== "fight" || !active || active === "monster" || busy) return;
+    var u = units[active];
+    if (!canHit(u) || units.monster.hearts <= 0) return;
+    if (u.id === "isabel") {
+      busy = true;
+      say("Isabel shoots.");
+      render();
+      flyArrow(u, units.monster, function () {
+        busy = false;
+        if (phase !== "fight") return;
+        landAttack(u);
+      });
+      return;
+    }
+    landAttack(u);
+  }
+
   function onWait() {
-    if (phase !== "fight" || !active || active === "monster") return;
+    if (phase !== "fight" || !active || active === "monster" || busy) return;
     say(units[active].name + " waits.");
     finishFriend(units[active].name + " waits.");
   }
 
   function onSkill() {
-    if (phase !== "fight" || !active || active === "monster") return;
+    if (phase !== "fight" || !active || active === "monster" || busy) return;
     var u = units[active];
     if (u.skill === "front") {
       if (!canFront(u)) return;
