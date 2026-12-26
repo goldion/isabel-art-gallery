@@ -9,14 +9,23 @@
   var ROW_NAME = ["Far row", "Middle row", "Near row"];
   var ORDER = ["isabel", "maisie", "ivi", "jan"];
   var DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var BATTLES = [
+    { id: "trash", name: "Trash Monster", src: "assets/cutouts/trash-monster.png?v=2" },
+    { id: "leaf", name: "Leaf Monster", src: "assets/cutouts/leaf-monster.png?v=1" },
+    { id: "pebble", name: "Pebble Monster", src: "assets/cutouts/pebble-monster.png?v=1" },
+    { id: "puddle", name: "Puddle Monster", src: "assets/cutouts/puddle-monster.png?v=1" },
+    { id: "mushroom", name: "Mushroom Monster", src: "assets/cutouts/mushroom-monster.png?v=1" },
+  ];
+  var FINAL_BATTLE = BATTLES.length - 1;
   var SRC = {
     isabel: "assets/cutouts/isabel-bow.png?v=1",
     maisie: "assets/cutouts/maisie.png?v=2",
     ivi: "assets/cutouts/ivi.png?v=2",
     jan: "assets/cutouts/jan.png?v=2",
-    monster: "assets/cutouts/trash-monster.png?v=2",
     arrow: "assets/cutouts/arrow.png?v=1",
   };
+
+  var battleIndex = 0;
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var app = document.getElementById("app");
@@ -80,11 +89,44 @@
         id: "jan", name: "Jan", c: null, r: null, max: 2, move: 2,
         skill: "pounce", skillName: "Pounce", friend: true, placed: false,
       }),
-      monster: freshUnit({
-        id: "monster", name: "Trash Monster", c: 2, r: 0, max: 5, move: 1,
-        skill: "", skillName: "", friend: false, placed: true,
-      }),
+      monster: freshMonsterUnit(),
     };
+  }
+
+  function battleDef() {
+    return BATTLES[battleIndex];
+  }
+
+  function freshMonsterUnit() {
+    var b = battleDef();
+    return freshUnit({
+      id: "monster", name: b.name, c: 2, r: 0, max: 5, move: 1,
+      skill: "", skillName: "", friend: false, placed: true,
+    });
+  }
+
+  function pieceSrc(u) {
+    if (u.id === "monster") return battleDef().src;
+    return SRC[u.id];
+  }
+
+  function heartTop(u) {
+    var tall = u.id === "monster" ? 21 : 29.4;
+    return ROW[u.r].foot - tall - 2.4;
+  }
+
+  function setupNearRow() {
+    ORDER.forEach(function (id, i) {
+      var u = units[id];
+      u.c = i;
+      u.r = 2;
+      u.placed = true;
+      u.hearts = u.max;
+    });
+  }
+
+  function resetMonsterForBattle() {
+    units.monster = freshMonsterUnit();
   }
 
   function say(text) {
@@ -256,10 +298,13 @@
         img.alt = "";
         img.draggable = false;
         img.decoding = "async";
-        img.src = SRC[u.id];
+        img.src = pieceSrc(u);
         el.appendChild(img);
         piecesEl.appendChild(el);
       }
+      var img = el.querySelector("img");
+      var wantSrc = pieceSrc(u);
+      if (img.getAttribute("src") !== wantSrc) img.src = wantSrc;
       el.style.left = COL_X[u.c] + "%";
       el.style.top = ROW[u.r].foot + "%";
       el.style.zIndex = String(4 + u.r);
@@ -286,7 +331,7 @@
         }
         hearts.hidden = false;
         hearts.style.left = COL_X[u.c] + "%";
-        hearts.style.top = (3.2 + u.r * 7.2) + "%";
+        hearts.style.top = heartTop(u) + "%";
         hearts.style.zIndex = "8";
         var label = u.name + ", " + u.hearts + " of " + u.max + " hearts";
         hearts.setAttribute("aria-label", label);
@@ -559,7 +604,7 @@
   function syncWinCard() {
     var board = document.getElementById("board");
     var existing = document.getElementById("win-veil");
-    if (phase !== "win") {
+    if (phase !== "win" || battleIndex !== FINAL_BATTLE) {
       if (existing) existing.remove();
       return;
     }
@@ -588,10 +633,10 @@
     slot.appendChild(art);
     var lead = document.createElement("p");
     lead.className = "win-lead";
-    lead.textContent = "The Trash Monster is beaten";
+    lead.textContent = "The Mushroom Monster is beaten";
     var sub = document.createElement("p");
     sub.className = "win-sub";
-    sub.textContent = "The Trash Monster is out.";
+    sub.textContent = "Every monster is out.";
     card.appendChild(kicker);
     card.appendChild(heading);
     card.appendChild(slot);
@@ -680,10 +725,15 @@
         : "Everyone is on a spot. Tap Ready.";
       setCopy("Place your friends", hint);
     } else if (phase === "ready") {
-      setCopy("Ready!", readyHint());
+      if (battleIndex > 0) {
+        setCopy(units.monster.name + "!", "Friends are on the near row. Tap Start.");
+      } else {
+        setCopy("Ready!", readyHint());
+      }
     } else if (phase === "fight") {
       if (active === "monster") {
-        setCopy("Trash Monster's turn", "The Trash Monster can hit a friend.");
+        var mName = units.monster.name;
+        setCopy(mName + "'s turn", mName + " can hit a friend.");
       } else if (active && units[active]) {
         var name = units[active].name;
         var hint = mode === "move"
@@ -694,9 +744,9 @@
         setCopy(name + "'s turn", hint);
       }
     } else if (phase === "win") {
-      setCopy("We did it", "The Trash Monster is beaten");
+      setCopy("We did it", "The Mushroom Monster is beaten.");
     } else if (phase === "lose") {
-      setCopy("Try again", "The Trash Monster got the friends.");
+      setCopy("Try again", units.monster.name + " got the friends.");
     }
   }
 
@@ -788,13 +838,13 @@
     var skillHelp = "";
     if (u && u.skill === "front") {
       skillOk = canFront(u);
-      skillHelp = skillOk ? "" : "Move next to a friend or the Trash Monster.";
+      skillHelp = skillOk ? "" : "Move next to a friend or the " + units.monster.name + ".";
     } else if (u && u.skill === "mend") {
       skillOk = mendTargets(u).length > 0;
       skillHelp = skillOk ? "" : "No heart to restore.";
     } else if (u && u.skill === "big") {
       skillOk = !!(u && units.monster.hearts > 0 && adjacent(u, units.monster));
-      skillHelp = skillOk ? "Deals two hearts." : "Move next to the Trash Monster.";
+      skillHelp = skillOk ? "Deals two hearts." : "Move next to the " + units.monster.name + ".";
     } else if (u && u.skill === "pounce") {
       skillOk = !!pounceLanding(u);
       skillHelp = skillOk ? "Leap two tiles and hit." : "Line up two tiles away, with a clear step.";
@@ -809,11 +859,11 @@
       help: canAttack
         ? (u && u.id === "isabel" ? "Shoot for one heart." : "Hit for one heart.")
         : (u && u.id === "isabel"
-          ? "Move onto the Trash Monster's row or column."
-          : "Move next to the Trash Monster."),
+          ? "Move onto the " + units.monster.name + "'s row or column."
+          : "Move next to the " + units.monster.name + "."),
     }));
     actionsEl.appendChild(makeButton("btn-wait", "Wait", { disabled: enemy }));
-    actionsEl.appendChild(makeButton("btn-skill", enemy ? "Trash Monster's turn" : (u ? u.skillName : ""), {
+    actionsEl.appendChild(makeButton("btn-skill", enemy ? (units.monster.name + "'s turn") : (u ? u.skillName : ""), {
       wide: true,
       disabled: enemy || !skillOk,
       help: skillHelp,
@@ -835,6 +885,7 @@
 
   function resetPlace() {
     cancelLater();
+    battleIndex = 0;
     units = fresh();
     phase = "place";
     selected = "maisie";
@@ -946,7 +997,7 @@
     active = "monster";
     mode = "enemy";
     turn = null;
-    say("Trash Monster's turn.");
+    say(units.monster.name + "'s turn.");
     render();
     later(monsterStep, 650);
   }
@@ -969,7 +1020,7 @@
     var monster = units.monster;
     var friends = livingFriends();
     if (!friends.length) {
-      lose("The Trash Monster got the friends.");
+      lose(units.monster.name + " got the friends.");
       return;
     }
     if (!friends.some(function (f) { return adjacent(monster, f); })) {
@@ -990,7 +1041,7 @@
       if (step) {
         monster.c = step.c;
         monster.r = step.r;
-        say("Trash Monster moves closer.");
+        say(units.monster.name + " moves closer.");
         render();
         later(monsterSwing, 620);
         return;
@@ -1005,7 +1056,7 @@
     var adjacentFriends = livingFriends().filter(function (f) { return adjacent(monster, f); });
     if (!adjacentFriends.length) {
       guard = false;
-      say("Trash Monster stays back.");
+      say(units.monster.name + " stays back.");
       render();
       later(function () { beginFriend(0); }, 650);
       return;
@@ -1021,7 +1072,7 @@
     }
     hurt(target, 1);
     guard = false;
-    var line = "Trash Monster hits " + target.name + ".";
+    var line = units.monster.name + " hits " + target.name + ".";
     say(line);
     render();
     later(function () {
@@ -1043,8 +1094,47 @@
     render();
     later(function () {
       if (phase !== "ko") return;
+      if (battleIndex < FINAL_BATTLE) {
+        advanceBattle(line);
+        return;
+      }
       win(line);
     }, 1040);
+  }
+
+  function advanceBattle(line) {
+    cancelLater();
+    clearFightFx();
+    battleIndex += 1;
+    resetMonsterForBattle();
+    setupNearRow();
+    active = null;
+    mode = "act";
+    guard = false;
+    turn = null;
+    selected = null;
+    phase = "ready";
+    var mName = units.monster.name;
+    var spoken = line
+      ? line + " " + mName + " appears."
+      : mName + " appears.";
+    say(spoken + " Friends are ready on the near row. Tap Start.");
+    render();
+  }
+
+  function retryCurrentBattle() {
+    cancelLater();
+    resetMonsterForBattle();
+    setupNearRow();
+    phase = "ready";
+    selected = null;
+    active = null;
+    mode = "act";
+    turn = null;
+    guard = false;
+    clearFightFx();
+    say("Try again. " + units.monster.name + " is back. Tap Start.");
+    render();
   }
 
   function win(line) {
@@ -1053,7 +1143,8 @@
     active = null;
     mode = "act";
     guard = false;
-    say(line ? line + " The Trash Monster is beaten." : "We did it. The Trash Monster is beaten.");
+    var mName = units.monster.name;
+    say(line ? line + " " + mName + " is beaten." : "We did it. " + mName + " is beaten.");
     render();
   }
 
@@ -1092,9 +1183,10 @@
 
   function landAttack(u) {
     hurt(units.monster, 1);
+    var mName = units.monster.name;
     var line = u.id === "isabel"
-      ? "Isabel shoots the Trash Monster."
-      : u.name + " hits the Trash Monster.";
+      ? "Isabel shoots the " + mName + "."
+      : u.name + " hits the " + mName + ".";
     say(line);
     finishFriend(line);
   }
@@ -1196,7 +1288,8 @@
       return;
     }
     if (btn.id === "btn-again") {
-      resetPlace();
+      if (phase === "lose") retryCurrentBattle();
+      else resetPlace();
       return;
     }
     if (btn.id === "btn-move") onMove();
