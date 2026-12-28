@@ -218,6 +218,14 @@ body {
   gap: 0.08rem;
 }
 
+.hearts.wide .pips {
+  gap: 0.04rem;
+}
+
+.hearts.wide .heart {
+  font-size: clamp(9px, 2.55cqw, 14px);
+}
+
 .heart {
   font-size: clamp(11px, 3.15cqw, 16px);
   color: rgba(90, 50, 30, 0.28);

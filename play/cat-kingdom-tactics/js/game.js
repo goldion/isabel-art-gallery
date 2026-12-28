@@ -26,6 +26,7 @@
   };
 
   var battleIndex = 0;
+  var leafDodged = false;
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var app = document.getElementById("app");
@@ -97,10 +98,23 @@
     return BATTLES[battleIndex];
   }
 
+  function monsterKind() {
+    return battleDef().id;
+  }
+
+  function monsterBattleStats() {
+    var kind = monsterKind();
+    if (kind === "pebble") return { max: 7, move: 1, hit: 1 };
+    if (kind === "puddle") return { max: 5, move: 2, hit: 1 };
+    if (kind === "mushroom") return { max: 5, move: 1, hit: 2 };
+    return { max: 5, move: 1, hit: 1 };
+  }
+
   function freshMonsterUnit() {
     var b = battleDef();
+    var stats = monsterBattleStats();
     return freshUnit({
-      id: "monster", name: b.name, c: 2, r: 0, max: 5, move: 1,
+      id: "monster", name: b.name, c: 2, r: 0, max: stats.max, move: stats.move,
       skill: "", skillName: "", friend: false, placed: true,
     });
   }
@@ -128,6 +142,7 @@
 
   function resetMonsterForBattle() {
     units.monster = freshMonsterUnit();
+    leafDodged = false;
   }
 
   function say(text) {
@@ -334,6 +349,7 @@
         hearts.style.left = COL_X[u.c] + "%";
         hearts.style.top = heartTop(u) + "%";
         hearts.style.zIndex = "8";
+        hearts.classList.toggle("wide", u.id === "monster" && u.max > 5);
         var label = u.name + ", " + u.hearts + " of " + u.max + " hearts";
         hearts.setAttribute("aria-label", label);
         applyPips(hearts.querySelector(".pips"), u);
@@ -887,6 +903,7 @@
   function resetPlace() {
     cancelLater();
     battleIndex = 0;
+    leafDodged = false;
     units = fresh();
     phase = "place";
     selected = "maisie";
@@ -967,6 +984,19 @@
     }
   }
 
+  function hitMonster(amount) {
+    if (units.monster.hearts <= 0) return { landed: false, line: "" };
+    if (monsterKind() === "leaf" && !leafDodged) {
+      leafDodged = true;
+      return {
+        landed: false,
+        line: units.monster.name + " rustles — the hit misses!",
+      };
+    }
+    hurt(units.monster, amount);
+    return { landed: true, line: "" };
+  }
+
   function restoreHeart(target) {
     var before = target.hearts;
     target.hearts = Math.min(target.max, target.hearts + 1);
@@ -1016,7 +1046,41 @@
     return { unit: best, d: bestD };
   }
 
+  function bestMonsterStep(monster, friends) {
+    var step = null;
+    var stepScore = 99;
+    DIRS.forEach(function (dir) {
+      var c = monster.c + dir[0];
+      var r = monster.r + dir[1];
+      if (c < 0 || c > 3 || r < 0 || r > 2) return;
+      if (unitAt(c, r)) return;
+      var near = nearestFriend(c, r, friends);
+      var score = near.d - r * 0.05;
+      if (score < stepScore) {
+        stepScore = score;
+        step = { c: c, r: r };
+      }
+    });
+    return step;
+  }
+
   function monsterStep() {
+    if (phase !== "fight") return;
+    var monster = units.monster;
+    var stats = monsterBattleStats();
+    var friends = livingFriends();
+    if (!friends.length) {
+      lose(units.monster.name + " got the friends.");
+      return;
+    }
+    if (!friends.some(function (f) { return adjacent(monster, f); })) {
+      monsterMoveChain(stats.move, 0);
+      return;
+    }
+    monsterSwing();
+  }
+
+  function monsterMoveChain(stepsLeft, moved) {
     if (phase !== "fight") return;
     var monster = units.monster;
     var friends = livingFriends();
@@ -1024,31 +1088,28 @@
       lose(units.monster.name + " got the friends.");
       return;
     }
-    if (!friends.some(function (f) { return adjacent(monster, f); })) {
-      var step = null;
-      var stepScore = 99;
-      DIRS.forEach(function (dir) {
-        var c = monster.c + dir[0];
-        var r = monster.r + dir[1];
-        if (c < 0 || c > 3 || r < 0 || r > 2) return;
-        if (unitAt(c, r)) return;
-        var near = nearestFriend(c, r, friends);
-        var score = near.d - r * 0.05;
-        if (score < stepScore) {
-          stepScore = score;
-          step = { c: c, r: r };
-        }
-      });
-      if (step) {
-        monster.c = step.c;
-        monster.r = step.r;
-        say(units.monster.name + " moves closer.");
-        render();
-        later(monsterSwing, 620);
-        return;
-      }
+    if (friends.some(function (f) { return adjacent(monster, f); })) {
+      monsterSwing();
+      return;
     }
-    monsterSwing();
+    if (stepsLeft <= 0) {
+      monsterSwing();
+      return;
+    }
+    var step = bestMonsterStep(monster, friends);
+    if (!step) {
+      monsterSwing();
+      return;
+    }
+    monster.c = step.c;
+    monster.r = step.r;
+    say(units.monster.name + " moves closer.");
+    render();
+    if (stepsLeft <= 1) {
+      later(monsterSwing, 620);
+      return;
+    }
+    later(function () { monsterMoveChain(stepsLeft - 1, moved + 1); }, 620);
   }
 
   function monsterSwing() {
@@ -1071,9 +1132,11 @@
       });
       target = adjacentFriends[0];
     }
-    hurt(target, 1);
+    var dmg = monsterBattleStats().hit;
+    hurt(target, dmg);
     guard = false;
-    var line = units.monster.name + " hits " + target.name + ".";
+    var line = units.monster.name + " hits " + target.name
+      + (dmg > 1 ? " for " + dmg + " hearts." : ".");
     say(line);
     render();
     later(function () {
@@ -1182,14 +1245,30 @@
     render();
   }
 
-  function landAttack(u) {
-    hurt(units.monster, 1);
-    var mName = units.monster.name;
-    var line = u.id === "isabel"
-      ? "Isabel shoots the " + mName + "."
-      : u.name + " hits the " + mName + ".";
+  function afterMonsterHit(line, landed) {
     say(line);
+    if (!landed) {
+      later(function () {
+        if (phase !== "fight") return;
+        finishFriend(line);
+      }, reduceMotion ? 520 : 980);
+      return;
+    }
     finishFriend(line);
+  }
+
+  function landAttack(u) {
+    var mName = units.monster.name;
+    var result = hitMonster(1);
+    var line;
+    if (result.landed) {
+      line = u.id === "isabel"
+        ? "Isabel shoots the " + mName + "."
+        : u.name + " hits the " + mName + ".";
+    } else {
+      line = result.line;
+    }
+    afterMonsterHit(line, result.landed);
   }
 
   function onAttack() {
@@ -1239,12 +1318,16 @@
     }
     if (u.skill === "big") {
       if (!adjacent(u, units.monster) || units.monster.hearts <= 0) return;
-      hurt(units.monster, 2);
-      noteLabel("Ivi's Big hit", units.monster);
+      var bigResult = hitMonster(2);
       noteBounce("ivi");
-      var big = "Ivi's big hit lands.";
-      say(big);
-      finishFriend(big);
+      var big;
+      if (bigResult.landed) {
+        noteLabel("Ivi's Big hit", units.monster);
+        big = "Ivi's big hit lands.";
+      } else {
+        big = bigResult.line;
+      }
+      afterMonsterHit(big, bigResult.landed);
       return;
     }
     if (u.skill === "pounce") {
@@ -1252,12 +1335,16 @@
       if (!land) return;
       u.c = land.c;
       u.r = land.r;
-      hurt(units.monster, 1);
-      noteLabel("Jan's Pounce", units.monster);
+      var pounceResult = hitMonster(1);
       noteBounce("jan");
-      var leap = "Jan pounces in and hits.";
-      say(leap);
-      finishFriend(leap);
+      var leap;
+      if (pounceResult.landed) {
+        noteLabel("Jan's Pounce", units.monster);
+        leap = "Jan pounces in and hits.";
+      } else {
+        leap = pounceResult.line;
+      }
+      afterMonsterHit(leap, pounceResult.landed);
     }
   }
 

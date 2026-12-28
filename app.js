@@ -288,7 +288,7 @@ const DEMOS = [
     parent: "Place your friends · five monster battles",
     blurb: "",
     kind: "play",
-    playPath: "play/cat-kingdom-tactics/?v=8",
+    playPath: "play/cat-kingdom-tactics/?v=9",
     shelfCover: "10_game_assets/demo/cat-kingdom-tactics.png?v=1",
     iframeTitle: "Cat Kingdom Tactics",
   },
