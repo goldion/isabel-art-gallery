@@ -112,7 +112,8 @@
 
   function heartTop(u) {
     var tall = u.id === "monster" ? 21 : 29.4;
-    return ROW[u.r].foot - tall - 2.4;
+    var gap = u.id === "monster" ? 1.4 : 2.0;
+    return ROW[u.r].foot - tall - gap;
   }
 
   function setupNearRow() {
